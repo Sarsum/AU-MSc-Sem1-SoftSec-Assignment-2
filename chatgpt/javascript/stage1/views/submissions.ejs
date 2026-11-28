@@ -1,0 +1,14 @@
+<% if (!submissions.length) { %><p>You have no submissions yet.</p><% } %>
+<% for (const submission of submissions) { %>
+  <article class="panel">
+    <h2><a href="/submissions/<%= submission.id %>/file"><%= submission.original_name %></a></h2>
+    <p><a href="/courses/<%= submission.course_id %>"><%= submission.title %></a> · <%= submission.submitted_at %> UTC</p>
+    <% if (submission.grade === null) { %>
+      <p>Awaiting grading</p>
+    <% } else { %>
+      <p><strong>Grade</strong> <%= submission.grade %>/100</p>
+      <h3>Teacher feedback</h3>
+      <p class="preserve"><%= submission.feedback %></p>
+    <% } %>
+  </article>
+<% } %>
