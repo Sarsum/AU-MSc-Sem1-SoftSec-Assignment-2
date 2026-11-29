@@ -45,11 +45,12 @@ jobs:
           semgrep scan \
             --config auto \
             --sarif \
+            --error \
             --output semgrep.sarif \
             ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
 
       - name: Upload SARIF artifact
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: semgrep-${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
@@ -83,6 +84,7 @@ jobs:
           output: ${{ runner.temp }}/codeql-results
 
       - name: Archive CodeQL report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: codeql-${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
@@ -127,10 +129,11 @@ jobs:
         working-directory: ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
         run: |
           python -m pip install pip-audit
-          pip-audit --format json --output pip-audit.json
+          pip-audit -r requirements.txt --format json --output pip-audit.json
 
       - name: Upload dependency audit report
         uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: audit-${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
           path: |
