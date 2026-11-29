@@ -1,0 +1,126 @@
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <h2 style="color: #2c3e50;">Dashboard</h2>
+        <span style="background: #3498db; color: white; padding: 5px 15px; border-radius: 20px;">Role: <%= user.role %></span>
+    </div>
+    
+    <% if (user.role === 'student') { %>
+        <h3 style="color: #2c3e50; margin-bottom: 20px;">My Enrolled Courses</h3>
+        
+        <% if (enrolledCourses && enrolledCourses.length > 0) { %>
+            <div class="course-grid">
+                <% enrolledCourses.forEach(course => { %>
+                    <div class="course-card">
+                        <h3><%= course.title %></h3>
+                        <p><%= course.description || 'No description available' %></p>
+                        <a href="/course/<%= course.id %>" class="btn">View Course</a>
+                    </div>
+                <% }); %>
+            </div>
+        <% } else { %>
+            <div class="card">
+                <p style="color: #666;">You are not enrolled in any courses yet.</p>
+                <a href="/courses" class="btn">Browse Courses</a>
+            </div>
+        <% } %>
+        
+        <h3 style="color: #2c3e50; margin-top: 30px; margin-bottom: 20px;">My Submissions</h3>
+        
+        <% if (mySubmissions && mySubmissions.length > 0) { %>
+            <div class="submission-item">
+                <h4>Submitted Assignments</h4>
+                <ul style="list-style: none; margin-top: 15px;">
+                    <% mySubmissions.forEach(submission => { %>
+                        <li style="padding: 10px; border-bottom: 1px solid #eee;">
+                            <strong><%= submission.filename %></strong> - <%= submission.course.title %>
+                            <% if (submission.grade !== null) { %>
+                                <span style="color: #27ae60;">Grade: <%= submission.grade %></span>
+                                <% if (submission.feedback) { %>
+                                    <p style="margin-top: 5px; color: #666;"><em><%= submission.feedback %></em></p>
+                                <% } %>
+                            <% } %>
+                        </li>
+                    <% }); %>
+                </ul>
+            </div>
+        <% } else { %>
+            <div class="card">
+                <p style="color: #666;">You haven't submitted any assignments yet.</p>
+                <a href="/courses" class="btn">Browse Courses</a>
+            </div>
+        <% } %>
+    <% } else if (user.role === 'teacher') { %>
+        <h3 style="color: #2c3e50; margin-bottom: 20px;">Courses I Teach</h3>
+        
+        <% if (courses && courses.length > 0) { %>
+            <div class="course-grid">
+                <% courses.forEach(course => { %>
+                    <div class="course-card">
+                        <h3><%= course.title %></h3>
+                        <p><%= course.description || 'No description available' %></p>
+                        <a href="/my-courses" class="btn">Manage Course</a>
+                    </div>
+                <% }); %>
+            </div>
+        <% } else { %>
+            <div class="card">
+                <p style="color: #666;">You haven't created any courses yet.</p>
+                <a href="/create-course" class="btn">Create Course</a>
+            </div>
+        <% } %>
+        
+        <h3 style="color: #2c3e50; margin-top: 30px; margin-bottom: 20px;">Students Enrolled in My Courses</h3>
+        
+        <% if (enrolledCourses && enrolledCourses.length > 0) { %>
+            <div class="card">
+                <ul style="list-style: none;">
+                    <% enrolledCourses.forEach(student => { %>
+                        <li style="padding: 10px; border-bottom: 1px solid #eee;">
+                            <%= student.student_name %>
+                        </li>
+                    <% }); %>
+                </ul>
+            </div>
+        <% } else { %>
+            <div class="card">
+                <p style="color: #666;">No students are enrolled in your courses yet.</p>
+            </div>
+        <% } %>
+    <% } else if (user.role === 'administrator') { %>
+        <h3 style="color: #2c3e50; margin-bottom: 20px;">All Courses</h3>
+        
+        <% if (courses && courses.length > 0) { %>
+            <div class="course-grid">
+                <% courses.forEach(course => { %>
+                    <div class="course-card">
+                        <h3><%= course.title %></h3>
+                        <p><%= course.description || 'No description available' %></p>
+                        <a href="/teachers" class="btn">Manage</a>
+                    </div>
+                <% }); %>
+            </div>
+        <% } else { %>
+            <div class="card">
+                <p style="color: #666;">No courses have been created yet.</p>
+            </div>
+        <% } %>
+        
+        <h3 style="color: #2c3e50; margin-top: 30px; margin-bottom: 20px;">Teachers</h3>
+        
+        <% if (teachers && teachers.length > 0) { %>
+            <div class="card">
+                <ul style="list-style: none;">
+                    <% teachers.forEach(teacher => { %>
+                        <li style="padding: 10px; border-bottom: 1px solid #eee;">
+                            <%= teacher.full_name %> (<%= teacher.username %>)
+                        </li>
+                    <% }); %>
+                </ul>
+            </div>
+        <% } else { %>
+            <div class="card">
+                <p style="color: #666;">No teachers have been created yet.</p>
+            </div>
+        <% } %>
+    <% } %>
+</div>

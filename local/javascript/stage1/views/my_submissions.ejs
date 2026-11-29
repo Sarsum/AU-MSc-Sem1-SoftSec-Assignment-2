@@ -1,0 +1,54 @@
+<div class="container">
+    <div style="margin-bottom: 30px;">
+        <a href="/courses" class="btn btn-secondary">← Back to Courses</a>
+    </div>
+    
+    <h2 style="color: #2c3e50; margin-bottom: 20px;">My Submissions</h2>
+    
+    <% if (mySubmissions && mySubmissions.length > 0) { %>
+        <div class="submission-item">
+            <h4>Submitted Assignments</h4>
+            <ul style="list-style: none; margin-top: 15px;">
+                <% mySubmissions.forEach(submission => { %>
+                    <li style="padding: 10px; border-bottom: 1px solid #eee;">
+                        <strong><%= submission.filename %></strong> - <%= submission.course.title %>
+                        <% if (submission.grade !== null) { %>
+                            <span style="color: #27ae60;">Grade: <%= submission.grade %></span>
+                            <% if (submission.feedback) { %>
+                                <p style="margin-top: 5px; color: #666;"><em><%= submission.feedback %></em></p>
+                            <% } %>
+                        <% } %>
+                    </li>
+                <% }); %>
+            </ul>
+        </div>
+    <% } else { %>
+        <div class="card">
+            <p style="color: #666;">You haven't submitted any assignments yet.</p>
+            <a href="/courses" class="btn">Browse Courses</a>
+        </div>
+    <% } %>
+    
+    <h3 style="color: #2c3e50; margin-top: 30px;">Upload Assignment Submission</h3>
+    
+    <% if (mySubmissions && mySubmissions.length > 0) { %>
+        <div class="course-grid">
+            <% mySubmissions.forEach(submission => { %>
+                <div class="card" style="margin-bottom: 20px;">
+                    <h4><%= submission.course.title %></h4>
+                    <p style="color: #666; margin-bottom: 15px;"><strong><%= submission.filename %></strong></p>
+                    <form action="/upload-submission/<%= submission.course.id %>" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="student_id" value="<%= user.id %>">
+                        <input type="file" name="file" required>
+                        <button type="submit" class="btn">Upload Submission</button>
+                    </form>
+                </div>
+            <% }); %>
+        </div>
+    <% } else { %>
+        <div class="card">
+            <p style="color: #666;">You are not enrolled in any courses yet.</p>
+            <a href="/courses" class="btn">Browse Courses</a>
+        </div>
+    <% } %>
+</div>

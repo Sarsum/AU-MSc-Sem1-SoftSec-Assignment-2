@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Courses - Student University Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <h2 style="color: #667eea; margin-bottom: 20px;">Browse All Courses</h2>
+        
+        <a href="{{ url_for('courses/search') }}" class="btn" style="margin-bottom: 20px;">Search Courses</a>
+        
+        {% if courses %}
+        <div class="grid-3">
+            {% for course in courses %}
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 style="color: #667eea; margin-bottom: 10px;">{{ course.title }}</h3>
+                <p style="color: #555; line-height: 1.8;">{{ course.description }}</p>
+                <div style="margin-top: 15px;">
+                    <a href="{{ url_for('course_detail', course_id=course.id) }}" class="btn">View Details</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="text-align: center; color: #666;">No courses available at this time.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
