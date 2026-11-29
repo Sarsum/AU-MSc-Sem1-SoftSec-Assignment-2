@@ -1,0 +1,68 @@
+<%- include('partials/header') %>
+<p class="breadcrumb"><a href="/courses">All courses</a> › <%= course.title %></p>
+<h1><%= course.title %></h1>
+<p class="muted">Teacher: <%= course.teacher_name %></p>
+<p class="description"><%= course.description %></p>
+
+<% if (!enrolled) { %>
+  <section class="card">
+    <p>You are not enrolled in this course. Enroll to access its materials and submit assignments.</p>
+    <form method="post" action="/courses/<%= course.id %>/enroll" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit">Enroll in this course</button>
+    </form>
+  </section>
+<% } else { %>
+  <section class="card">
+    <h2>Course materials</h2>
+    <% if (materials.length === 0) { %>
+      <p class="muted">No materials have been uploaded yet.</p>
+    <% } else { %>
+      <table>
+        <thead><tr><th>File</th><th>Size</th><th>Uploaded</th></tr></thead>
+        <tbody>
+          <% materials.forEach(function (m) { %>
+            <tr>
+              <td><a href="/materials/<%= m.id %>/download"><%= m.original_name %></a></td>
+              <td><%= formatBytes(m.size_bytes) %></td>
+              <td><%= formatDate(m.uploaded_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Submit an assignment</h2>
+    <form method="post" action="/courses/<%= course.id %>/submissions" enctype="multipart/form-data" class="stacked">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>File <small>(any type, maximum <%= formatBytes(maxUploadBytes) %>)</small>
+        <input type="file" name="file" required>
+      </label>
+      <button type="submit">Upload submission</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>My submissions for this course</h2>
+    <% if (submissions.length === 0) { %>
+      <p class="muted">You have not submitted anything for this course yet.</p>
+    <% } else { %>
+      <table>
+        <thead><tr><th>File</th><th>Submitted</th><th>Grade</th><th>Feedback</th></tr></thead>
+        <tbody>
+          <% submissions.forEach(function (s) { %>
+            <tr>
+              <td><a href="/submissions/<%= s.id %>/download"><%= s.original_name %></a> <small>(<%= formatBytes(s.size_bytes) %>)</small></td>
+              <td><%= formatDate(s.submitted_at) %></td>
+              <td><%= s.grade === null ? 'Not graded yet' : s.grade + ' / 100' %></td>
+              <td class="description"><%= s.feedback || '' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+<% } %>
+<%- include('partials/footer') %>
