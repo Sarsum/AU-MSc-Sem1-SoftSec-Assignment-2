@@ -1,0 +1,48 @@
+<div class="container">
+    <div style="margin-bottom: 30px;">
+        <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+    </div>
+    
+    <h2 style="color: #2c3e50; margin-bottom: 20px;">Teachers</h2>
+    
+    <% if (teachers && teachers.length > 0) { %>
+        <div class="course-grid">
+            <% teachers.forEach(teacher => { %>
+                <div class="course-card">
+                    <h3><%= teacher.full_name %></h3>
+                    <p style="color: #666;"><strong>Username:</strong> <%= teacher.username %></p>
+                    <p style="color: #666;"><strong>Email:</strong> <%= teacher.email %></p>
+                    
+                    <form action="/create-teacher" method="POST">
+                        <input type="hidden" name="teacher_id" value="<%= teacher.id %>">
+                        <div class="form-group">
+                            <label for="username_<%= teacher.id %>">Username</label>
+                            <input type="text" id="username_<%= teacher.id %>" name="username" required placeholder="newusername">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email_<%= teacher.id %>">Email</label>
+                            <input type="email" id="email_<%= teacher.id %>" name="email" required placeholder="newemail@example.com">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="password_<%= teacher.id %>">Password</label>
+                            <input type="password" id="password_<%= teacher.id %>" name="password" required placeholder="minLength: 6">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="full_name_<%= teacher.id %>">Full Name</label>
+                            <input type="text" id="full_name_<%= teacher.id %>" name="full_name" required placeholder="New Teacher Name">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-secondary">Create Teacher Account</button>
+                    </form>
+                </div>
+            <% }); %>
+        </div>
+    <% } else { %>
+        <div class="card">
+            <p style="color: #666;">No teachers have been created yet.</p>
+        </div>
+    <% } %>
+</div>

@@ -1,0 +1,51 @@
+<div class="container">
+    <div style="margin-bottom: 30px;">
+        <a href="/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+    </div>
+    
+    <h2 style="color: #2c3e50; margin-bottom: 20px;">My Courses</h2>
+    
+    <% if (courses && courses.length > 0) { %>
+        <div class="course-grid">
+            <% courses.forEach(course => { %>
+                <div class="course-card">
+                    <h3><%= course.title %></h3>
+                    <p><%= course.description || 'No description available' %></p>
+                    
+                    <a href="/students/<%= course.id %>" class="btn" style="margin-bottom: 10px;">View Students</a>
+                    
+                    <form action="/upload-materials/<%= course.id %>" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="course_id" value="<%= course.id %>">
+                        <input type="file" name="file" required>
+                        <button type="submit" class="btn btn-secondary">Upload Materials</button>
+                    </form>
+                    
+                    <a href="/download-submissions/<%= course.id %>" class="btn" style="margin-top: 10px;">View Submissions</a>
+                </div>
+            <% }); %>
+        </div>
+    <% } else { %>
+        <div class="card">
+            <p style="color: #666;">You haven't created any courses yet.</p>
+            <a href="/create-course" class="btn">Create Course</a>
+        </div>
+    <% } %>
+    
+    <h3 style="color: #2c3e50; margin-top: 30px;">Create New Course</h3>
+    
+    <div class="card">
+        <form action="/create-course" method="POST">
+            <div class="form-group">
+                <label for="title">Course Title</label>
+                <input type="text" id="title" name="title" required placeholder="Introduction to Computer Science">
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4" placeholder="Enter course description..."></textarea>
+            </div>
+            
+            <button type="submit" class="btn" style="width: 100%;">Create Course</button>
+        </form>
+    </div>
+</div>
