@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Search Results - Student University Portal{% endblock %}
+
+{% block content %}
+<h1>Course Search Results</h1>
+
+<div class="card">
+    <form class="search-bar" method="get" action="{{ url_for('search_courses') }}">
+        <input type="text" name="q" value="{{ query }}" maxlength="150" placeholder="Search courses by keyword...">
+        <button type="submit">Search</button>
+    </form>
+</div>
+
+<div class="card">
+    {% if query %}
+        <h2>Search term: "{{ query }}"</h2>
+    {% else %}
+        <h2>Showing all courses (no search term entered)</h2>
+    {% endif %}
+
+    {% if courses %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Teacher</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for course in courses %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('student_course_detail', course_id=course.id) }}">
+                                <strong>{{ course.title }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ course.teacher_name }}</td>
+                        <td>{{ course.description }}</td>
+                        <td>
+                            {% if course.is_enrolled %}
+                                <span class="badge">Enrolled</span>
+                            {% else %}
+                                <span class="muted">Not enrolled</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if course.is_enrolled %}
+                                <a class="btn" href="{{ url_for('student_course_detail', course_id=course.id) }}">Open</a>
+                            {% else %}
+                                <form class="inline-form" method="post" action="{{ url_for('enroll_course', course_id=course.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit">Enroll</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="muted">No courses matched "{{ query }}".</p>
+    {% endif %}
+
+    <p><a href="{{ url_for('browse_courses') }}">Back to all courses</a></p>
+</div>
+{% endblock %}

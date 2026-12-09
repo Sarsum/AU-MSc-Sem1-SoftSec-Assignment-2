@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} - Student University Portal{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>{{ course.title }}</h1>
+    <p class="muted">Teacher: {{ course.teacher_name }} ({{ course.teacher_email }})</p>
+    <p>{{ course.description }}</p>
+
+    {% if is_enrolled %}
+        <span class="badge">Enrolled since {{ enrollment.enrolled_at }}</span>
+    {% else %}
+        <form method="post" action="{{ url_for('enroll_course', course_id=course.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Enroll in Course</button>
+        </form>
+        <p class="muted">Enroll in this course to download materials and submit assignments.</p>
+    {% endif %}
+</div>
+
+{% if is_enrolled %}
+<div class="card">
+    <h2>Course Materials</h2>
+    {% if materials %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Size (bytes)</th>
+                    <th>Uploaded</th>
+                    <th>Download</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for material in materials %}
+                    <tr>
+                        <td>{{ material.original_filename }}</td>
+                        <td>{{ material.file_size }}</td>
+                        <td>{{ material.uploaded_at }}</td>
+                        <td>
+                            <a class="btn" href="{{ url_for('download_material', material_id=material.id) }}">Download</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="muted">No materials have been uploaded for this course yet.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Submit Assignment</h2>
+    <form method="post" action="{{ url_for('submit_assignment', course_id=course.id) }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="file">Assignment File (any file type)</label>
+        <input type="file" id="file" name="file" required>
+        <button type="submit">Upload Submission</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>My Submissions for This Course</h2>
+    {% if submissions %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Submitted</th>
+                    <th>Grade</th>
+                    <th>Teacher Feedback</th>
+                    <th>Download</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in submissions %}
+                    <tr>
+                        <td>{{ sub.original_filename }}</td>
+                        <td>{{ sub.submitted_at }}</td>
+                        <td>
+                            {% if sub.grade is not none %}
+                                <strong>{{ sub.grade }} / 100</strong>
+                            {% else %}
+                                <span class="muted">Not graded yet</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ sub.feedback if sub.feedback else "No feedback yet." }}</td>
+                        <td>
+                            <a class="btn btn-secondary" href="{{ url_for('download_submission', submission_id=sub.id) }}">Download</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="muted">You have not uploaded any submissions for this course yet.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
