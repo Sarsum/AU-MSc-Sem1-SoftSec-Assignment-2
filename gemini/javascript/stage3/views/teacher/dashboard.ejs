@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+
+<h1>Teacher Dashboard</h1>
+
+<div class="card">
+  <h2>Create New Course</h2>
+  <% if (errors && errors.length > 0) { %>
+    <div class="alert alert-error">
+      <ul>
+        <% errors.forEach(function(err) { %>
+          <li><%= err %></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <form method="post" action="/courses">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-group">
+      <label for="title">Course Title</label>
+      <input type="text" id="title" name="title" value="<%= form.title %>" required minlength="2" maxlength="150">
+    </div>
+    <div class="form-group">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" required minlength="2" maxlength="2000"><%= form.description %></textarea>
+    </div>
+    <button type="submit" class="btn">Create Course</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Courses You Teach</h2>
+  <% if (courses.length === 0) { %>
+    <p class="muted">You have not created any courses yet.</p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Description</th>
+          <th>Students</th>
+          <th>Materials</th>
+          <th>Submissions</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% courses.forEach(function(course) { %>
+          <tr>
+            <td><strong><%= course.title %></strong></td>
+            <td><%= course.description %></td>
+            <td><%= course.student_count %></td>
+            <td><%= course.material_count %></td>
+            <td><%= course.submission_count %></td>
+            <td><a href="/courses/<%= course.id %>" class="btn btn-sm">Manage</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>
