@@ -1,0 +1,84 @@
+<%- include('../partials/header') %>
+
+<h1>Administrator Dashboard</h1>
+
+<div class="stats-row">
+  <div class="stat-box">
+    <div class="muted">Teachers</div>
+    <div class="stat-value"><%= counts.teacherCount %></div>
+  </div>
+  <div class="stat-box">
+    <div class="muted">Students</div>
+    <div class="stat-value"><%= counts.studentCount %></div>
+  </div>
+  <div class="stat-box">
+    <div class="muted">Courses</div>
+    <div class="stat-value"><%= counts.courseCount %></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Create Teacher Account</h2>
+  <% if (errors && errors.length > 0) { %>
+    <div class="alert alert-error">
+      <ul>
+        <% errors.forEach(function(err) { %>
+          <li><%= err %></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <form method="post" action="/admin/teachers">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-group">
+      <label for="full_name">Full Name</label>
+      <input type="text" id="full_name" name="full_name" value="<%= form.fullName %>" required maxlength="120">
+    </div>
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" value="<%= form.email %>" required maxlength="254">
+    </div>
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" value="<%= form.username %>" required minlength="3" maxlength="40">
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password">
+    </div>
+    <button type="submit" class="btn">Create Teacher Account</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Teacher Accounts</h2>
+  <% if (teachers.length === 0) { %>
+    <p class="muted">No teacher accounts have been created yet.</p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr>
+          <th>Full Name</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Courses</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% teachers.forEach(function(teacher) { %>
+          <tr>
+            <td><%= teacher.full_name %></td>
+            <td><%= teacher.username %></td>
+            <td><%= teacher.email %></td>
+            <td><%= teacher.course_count %></td>
+            <td><%= teacher.created_at %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>
