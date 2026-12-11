@@ -1,0 +1,23 @@
+<div class="container">
+  <div class="card">
+    <h2>My Courses</h2>
+    
+    <% if (courses.length === 0) { %>
+      <div class="no-data">
+        <p>You don't have any courses yet. Create your first course!</p>
+      </div>
+    <% } else { %>
+      <% courses.forEach(function(course) { %>
+        <div class="course-card">
+          <div class="course-info">
+            <h3><%= course.title %></h3>
+            <p class="course-description"><%= course.description || 'No description available' %></p>
+          </div>
+          <a href="/course/<%= course.id %>" class="btn">View Course</a>
+        </div>
+      <% }); %>
+    <% } %>
+    
+    <a href="/create-course" class="btn btn-secondary" style="margin-top: 20px;">Create New Course</a>
+  </div>
+</div>

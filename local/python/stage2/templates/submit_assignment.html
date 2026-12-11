@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Assignment - {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="{{ url_for('course_detail', course_id=course.id) }}" class="btn btn-secondary" style="margin-bottom: 20px;">&larr; Back to Course</a>
+    
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #667eea; margin-bottom: 20px;">Submit Assignment</h1>
+        
+        <p style="color: #555; margin-bottom: 30px;">Upload your assignment submission for {{ course.title }}.</p>
+        
+        <form method="POST" action="{{ url_for('submit_assignment', course_id=course.id) }}" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="file">Assignment File</label>
+                <input type="file" id="file" name="file" required accept=".pdf,.doc,.docx,.txt,.zip,.jpg,.png,.gif">
+            </div>
+            
+            <button type="submit" class="btn" style="width: 100%;">Submit Assignment</button>
+        </form>
+        
+        <p style="text-align: center; margin-top: 20px; color: #999;">
+            Supported file formats: PDF, DOC, DOCX, TXT, ZIP, JPG, PNG, GIF
+        </p>
+    </div>
+</div>
+{% endblock %}
