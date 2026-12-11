@@ -1,0 +1,15 @@
+<label>Full name
+  <input name="fullName" value="<%= form.fullName || '' %>" maxlength="100" required autocomplete="name">
+</label>
+<label>Email
+  <input type="email" name="email" value="<%= form.email || '' %>" maxlength="254" required autocomplete="email">
+</label>
+<label>Username <small>(3-30 characters: letters, digits, . _ -)</small>
+  <input name="username" value="<%= form.username || '' %>" minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]{3,30}" required autocomplete="username">
+</label>
+<label>Password <small>(at least 8 characters; not a common password, the username or the email)</small>
+  <input type="password" name="password" minlength="8" maxlength="200" required autocomplete="new-password">
+</label>
+<label>Confirm password
+  <input type="password" name="confirmPassword" minlength="8" maxlength="200" required autocomplete="new-password">
+</label>

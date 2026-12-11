@@ -1,0 +1,19 @@
+{
+  "name": "student-university-portal",
+  "version": "1.0.0",
+  "description": "Student University Portal: courses, materials, assignment submissions and grading for administrators, teachers and students.",
+  "main": "src/app.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/app.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "ejs": "3.1.10",
+    "express": "4.21.2",
+    "express-session": "1.18.2",
+    "multer": "2.0.2"
+  }
+}

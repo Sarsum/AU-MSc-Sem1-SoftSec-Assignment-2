@@ -1,0 +1,43 @@
+<%- include('partials/header') %>
+<h1>My courses</h1>
+
+<section class="card">
+  <h2>Courses I teach (<%= courses.length %>)</h2>
+  <% if (courses.length === 0) { %>
+    <p class="muted">You have not created any courses yet.</p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr><th>Title</th><th>Students</th><th>Materials</th><th>Submissions</th><th>Not graded</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        <% courses.forEach(function (c) { %>
+          <tr>
+            <td><a href="/courses/<%= c.id %>"><%= c.title %></a></td>
+            <td><%= c.student_count %></td>
+            <td><%= c.material_count %></td>
+            <td><%= c.submission_count %></td>
+            <td><%= c.ungraded_count %></td>
+            <td><%= formatDate(c.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Create a course</h2>
+  <%- include('partials/errors') %>
+  <form method="post" action="/teacher/courses" class="stacked">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Title
+      <input name="title" value="<%= form.title || '' %>" maxlength="200" required>
+    </label>
+    <label>Description
+      <textarea name="description" rows="5" maxlength="5000" required><%= form.description || '' %></textarea>
+    </label>
+    <button type="submit">Create course</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

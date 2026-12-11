@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<section class="card narrow">
+  <h1>Student registration</h1>
+  <%- include('partials/errors') %>
+  <form method="post" action="/register" class="stacked">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('partials/account-fields') %>
+    <button type="submit">Create account</button>
+  </form>
+  <p>Already have an account? <a href="/login">Log in</a>.</p>
+  <p class="muted">Teacher accounts are created by the administrator.</p>
+</section>
+<%- include('partials/footer') %>
