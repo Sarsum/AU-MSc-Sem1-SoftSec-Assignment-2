@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Student registration</h1>
+  <form method="post" action="{{ url_for('register') }}" class="stacked">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name
+      <input type="text" name="full_name" value="{{ form.full_name }}" required maxlength="100" autocomplete="name">
+    </label>
+    <label>Email
+      <input type="email" name="email" value="{{ form.email }}" required maxlength="254" autocomplete="email">
+    </label>
+    <label>Username
+      <input type="text" name="username" value="{{ form.username }}" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="username">
+      <small>3-32 characters: letters, digits, dots, dashes, underscores.</small>
+    </label>
+    <label>Password
+      <input type="password" name="password" required minlength="{{ min_password_length }}" maxlength="{{ max_password_length }}" autocomplete="new-password">
+      <small>At least {{ min_password_length }} characters. Avoid common passwords and your username.</small>
+    </label>
+    <label>Confirm password
+      <input type="password" name="confirm_password" required minlength="{{ min_password_length }}" maxlength="{{ max_password_length }}" autocomplete="new-password">
+    </label>
+    <button type="submit">Create account</button>
+  </form>
+  <p class="muted">Already registered? <a href="{{ url_for('login') }}">Log in</a>.</p>
+</div>
+{% endblock %}

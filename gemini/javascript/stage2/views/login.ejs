@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+
+<div class="card card-narrow">
+  <h1>Log In</h1>
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+  <form method="post" action="/login">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" value="<%= username %>" required autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+    </div>
+    <button type="submit" class="btn">Log In</button>
+  </form>
+  <p class="muted mt-16">
+    Are you a new student? <a href="/register">Register for a student account</a>.
+  </p>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard - Student University Portal{% endblock %}
+
+{% block content %}
+<h1>Teacher Dashboard</h1>
+
+<div class="card">
+    <h2>Create New Course</h2>
+    <form method="post" action="{{ url_for('teacher_create_course') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="title">Course Title</label>
+        <input type="text" id="title" name="title" value="{{ form_data.get('title', '') }}" required>
+
+        <label for="description">Course Description</label>
+        <textarea id="description" name="description" rows="4" required>{{ form_data.get('description', '') }}</textarea>
+
+        <button type="submit">Create Course</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Courses I Teach</h2>
+    {% if courses %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Enrolled Students</th>
+                    <th>Materials</th>
+                    <th>Submissions</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for course in courses %}
+                    <tr>
+                        <td><strong>{{ course.title }}</strong></td>
+                        <td>{{ course.description }}</td>
+                        <td>{{ course.student_count }}</td>
+                        <td>{{ course.material_count }}</td>
+                        <td>{{ course.submission_count }}</td>
+                        <td>
+                            <a class="btn" href="{{ url_for('teacher_course_detail', course_id=course.id) }}">Manage</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="muted">You have not created any courses yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

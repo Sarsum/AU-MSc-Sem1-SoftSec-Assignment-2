@@ -1,0 +1,7 @@
+<% if (locals.errors && errors.length) { %>
+  <ul class="errors">
+    <% errors.forEach(function (message) { %>
+      <li><%= message %></li>
+    <% }) %>
+  </ul>
+<% } %>

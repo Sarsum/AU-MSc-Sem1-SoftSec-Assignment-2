@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Student University Portal</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">Student University Portal</a>
+  <nav>
+    <% if (currentUser) { %>
+      <% if (currentUser.must_change_password) { %>
+        <%# Only the password page is usable until the user has chosen their own password. %>
+      <% } else if (currentUser.role === 'admin') { %>
+        <a href="/admin">Administration</a>
+      <% } else if (currentUser.role === 'teacher') { %>
+        <a href="/dashboard">My courses</a>
+      <% } else { %>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/courses">All courses</a>
+        <a href="/my/submissions">My submissions</a>
+      <% } %>
+      <a href="/account/password">Change password</a>
+      <span class="who"><%= currentUser.full_name %> (<%= currentUser.role %>)</span>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="link-button">Log out</button>
+      </form>
+    <% } else { %>
+      <a href="/login">Log in</a>
+      <a href="/register">Register</a>
+    <% } %>
+  </nav>
+</header>
+<main>
+<% if (flash) { %>
+  <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+<% } %>
