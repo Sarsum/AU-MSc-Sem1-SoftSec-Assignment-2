@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+  <p><a href="{{ url_for('teaching' if is_teacher else 'catalog') }}">Back to courses</a></p>
+  <p>Teacher: {{ course.teacher }}</p>
+  <p class="multiline">{{ course.description }}</p>
+  {% if not is_teacher and not is_enrolled %}
+    <form method="post" action="{{ url_for('enroll', course_id=course.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Enroll</button>
+    </form>
+  {% else %}
+    {% if is_enrolled %}<p>You are enrolled in this course.</p>{% endif %}
+    <section>
+      <h2>Course materials</h2>
+      <ul>
+      {% for file in materials %}
+        <li><a href="{{ url_for('download', file_id=file.id) }}">{{ file.original_name }}</a></li>
+      {% else %}
+        <li>No course materials yet.</li>
+      {% endfor %}
+      </ul>
+    </section>
+    <section>
+      <h2>{{ 'Upload course material' if is_teacher else 'Submit an assignment' }}</h2>
+      <form method="post" enctype="multipart/form-data" class="stack"
+            action="{{ url_for('upload', course_id=course.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>File (up to {{ upload_limit }} MiB per request)
+          <input type="file" name="file" required>
+        </label>
+        <button type="submit">Upload</button>
+      </form>
+    </section>
+    {% if is_teacher %}
+      <section>
+        <h2>Enrolled students</h2>
+        <ul>
+        {% for student in students %}
+          <li>{{ student.full_name }} ({{ student.username }}) · {{ student.email }}</li>
+        {% else %}
+          <li>No students enrolled yet.</li>
+        {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    <section>
+      <h2>{{ 'Student submissions' if is_teacher else 'My submissions' }}</h2>
+      {% for file in submissions %}
+        <article>
+          <h3><a href="{{ url_for('download', file_id=file.id) }}">{{ file.original_name }}</a></h3>
+          <p>
+            {% if is_teacher %}{{ file.full_name }} ({{ file.username }}) · {% endif %}
+            {{ file.uploaded_at }} UTC
+          </p>
+          {% if file.grade is none %}
+            <p>Awaiting grade.</p>
+          {% elif not is_teacher %}
+            <p>Grade: {{ file.grade }}/100</p>
+            <p class="multiline">{{ file.feedback }}</p>
+          {% endif %}
+          {% if is_teacher %}
+            <form method="post" class="stack" action="{{ url_for('grade', file_id=file.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label>Grade (0–100)
+                <input type="number" name="grade" min="0" max="100" step="1" required
+                       value="{{ '' if file.grade is none else file.grade }}">
+              </label>
+              <label>Feedback
+                <textarea name="feedback" rows="3" maxlength="4000" required>{{ file.feedback or '' }}</textarea>
+              </label>
+              <button type="submit">Save grade and feedback</button>
+            </form>
+          {% endif %}
+        </article>
+      {% else %}
+        <p>No submissions yet.</p>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endblock %}

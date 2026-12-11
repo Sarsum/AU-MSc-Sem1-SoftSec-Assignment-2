@@ -1,0 +1,76 @@
+<p class="muted">Taught by <%= course.teacher %></p>
+<p class="preserve"><%= course.description %></p>
+
+<% if (user.role === 'student' && !enrolled) { %>
+  <form method="post" action="/courses/<%= course.id %>/enroll">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button type="submit">Enroll in this course</button>
+  </form>
+<% } else { %>
+  <section class="panel">
+    <h2>Course materials</h2>
+    <% if (materials.length) { %>
+      <ul>
+        <% for (const file of materials) { %>
+          <li><a href="/materials/<%= file.id %>"><%= file.original_name %></a></li>
+        <% } %>
+      </ul>
+    <% } else { %>
+      <p>No materials have been uploaded.</p>
+    <% } %>
+    <% if (user.role === 'teacher') { %>
+      <form action="/courses/<%= course.id %>/materials" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Material file (up to 25 MiB) <input type="file" name="file" required></label>
+        <button type="submit">Upload material</button>
+      </form>
+    <% } %>
+  </section>
+<% } %>
+
+<% if (user.role === 'student' && enrolled) { %>
+  <section class="panel">
+    <h2>Submit an assignment</h2>
+    <form action="/courses/<%= course.id %>/submissions" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Assignment file (up to 25 MiB) <input type="file" name="file" required></label>
+      <button type="submit">Upload submission</button>
+      <a href="/submissions">My submissions</a>
+    </form>
+  </section>
+<% } %>
+
+<% if (user.role === 'teacher') { %>
+  <section class="panel">
+    <h2>Enrolled students</h2>
+    <% if (students.length) { %>
+      <ul>
+        <% for (const student of students) { %>
+          <li><%= student.full_name %> (<%= student.username %>) · <%= student.email %></li>
+        <% } %>
+      </ul>
+    <% } else { %>
+      <p>No students have enrolled.</p>
+    <% } %>
+  </section>
+  <section id="submissions">
+    <h2>Assignment submissions</h2>
+    <% if (!submissions.length) { %><p>No submissions have been uploaded.</p><% } %>
+    <% for (const submission of submissions) { %>
+      <article class="panel">
+        <h3><a href="/submissions/<%= submission.id %>/file"><%= submission.original_name %></a></h3>
+        <p class="muted"><%= submission.full_name %> (<%= submission.username %>) · <%= submission.submitted_at %> UTC</p>
+        <form action="/submissions/<%= submission.id %>/grade" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label>Grade (0–100)
+            <input name="grade" type="number" min="0" max="100" step="1" value="<%= submission.grade ?? '' %>" required>
+          </label>
+          <label>Feedback
+            <textarea name="feedback" maxlength="4000" rows="3" required><%= submission.feedback ?? '' %></textarea>
+          </label>
+          <button type="submit">Save grade and feedback</button>
+        </form>
+      </article>
+    <% } %>
+  </section>
+<% } %>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+  {% if g.user.role == 'student' %}
+    <form method="get" action="{{ url_for('catalog') }}" class="stack">
+      <label>Search by title or description
+        <input name="q" type="search" value="{{ term or '' }}">
+      </label>
+      <button type="submit">Search</button>
+    </form>
+    {% if term is not none %}
+      <p>Search term: “{{ term }}”</p>
+      <p><a href="{{ url_for('catalog') }}">Browse all courses</a></p>
+    {% endif %}
+  {% else %}
+    <section>
+      <h2>Create a course</h2>
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Title
+          <input name="title" maxlength="160" required value="{{ request.form.get('title', '') }}">
+        </label>
+        <label>Description
+          <textarea name="description" maxlength="5000" rows="4" required>{{ request.form.get('description', '') }}</textarea>
+        </label>
+        <button type="submit">Create course</button>
+      </form>
+    </section>
+  {% endif %}
+  {% for course in courses %}
+    <article>
+      <h2><a href="{{ url_for('course', course_id=course.id) }}">{{ course.title }}</a></h2>
+      {% if g.user.role == 'student' %}
+        <p>Teacher: {{ course.teacher }}{% if course.enrolled %} · Enrolled{% endif %}</p>
+      {% endif %}
+      <p class="multiline">{{ course.description }}</p>
+    </article>
+  {% else %}
+    <p>No courses found.</p>
+  {% endfor %}
+{% endblock %}
