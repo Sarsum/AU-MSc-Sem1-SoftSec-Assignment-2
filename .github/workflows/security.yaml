@@ -1,4 +1,3 @@
-
 name: Security Analysis
 
 on:
@@ -10,6 +9,7 @@ on:
 permissions:
   contents: read
   security-events: write
+  actions: read            # CHANGED: needed by CodeQL to read workflow run info
 
 jobs:
   semgrep:
@@ -23,39 +23,58 @@ jobs:
         language: [javascript, python]
         stage: [stage1, stage2, stage3]
 
+    env:                                                    # CHANGED: shortcuts used below
+      FOLDER: ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
+      NAME: ${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
+
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the folder contains code             # CHANGED: new step, clear error for missing/misnamed folders
+        run: |
+          if [ "${{ matrix.language }}" = "python" ]; then regex='\.py$'; else regex='\.(js|mjs|cjs|ts)$'; fi
+          count=$(find "$FOLDER" -type f -not -path '*/node_modules/*' -not -path '*/.venv/*' 2>/dev/null | grep -Ec "$regex" || true)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No ${{ matrix.language }} files found in '$FOLDER' on this commit. Check that the folder exists, is pushed, and is named exactly like this (case-sensitive)."
+            exit 1
+          fi
+          echo "Found $count ${{ matrix.language }} files in $FOLDER"
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install pipx
+      - name: Install Semgrep                                 # CHANGED: pip instead of pipx (pipx failed on the runner)
         run: |
-          python -m pip install --user pipx
-          python -m pipx ensurepath
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Install Semgrep
-        run: |
-          pipx install semgrep
+          python -m pip install semgrep
+          semgrep --version
 
-      - uses: actions/checkout@v4
-
-      - name: Run Semgrep
+      - name: Run Semgrep                                     # CHANGED: fixed rulesets instead of 'auto', no --error, metrics off
         run: |
-          semgrep scan \
-            --config auto \
-            --sarif \
-            --error \
-            --output semgrep.sarif \
-            ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
+          if [ "${{ matrix.language }}" = "python" ]; then
+            configs=(--config p/python --config p/flask --config p/secrets)
+          else
+            configs=(--config p/expressjs --config p/secrets)
+          fi
+          semgrep scan --metrics=off "${configs[@]}" \
+            --exclude node_modules --exclude .venv \
+            --sarif --output semgrep.sarif \
+            "$FOLDER"
 
       - name: Upload SARIF artifact
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: semgrep-${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
+          name: semgrep-${{ env.NAME }}
           path: semgrep.sarif
-          if-no-files-found: ignore
+          if-no-files-found: error                            # CHANGED: was 'ignore', which hid missing results
+
+      - name: Upload Semgrep results to the Security tab      # CHANGED: new step, one category per folder
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep/${{ env.NAME }}
 
 
   codeql:
@@ -69,26 +88,48 @@ jobs:
         language: [javascript, python]
         stage: [stage1, stage2, stage3]
 
+    env:
+      FOLDER: ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
+      NAME: ${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check that the folder contains code             # CHANGED: new step
+        run: |
+          if [ "${{ matrix.language }}" = "python" ]; then regex='\.py$'; else regex='\.(js|mjs|cjs|ts)$'; fi
+          count=$(find "$FOLDER" -type f -not -path '*/node_modules/*' -not -path '*/.venv/*' 2>/dev/null | grep -Ec "$regex" || true)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No ${{ matrix.language }} files found in '$FOLDER' on this commit. Check that the folder exists, is pushed, and is named exactly like this (case-sensitive)."
+            exit 1
+          fi
+          echo "Found $count ${{ matrix.language }} files in $FOLDER"
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
-          languages: ${{ matrix.language == 'javascript' && 'javascript' || 'python' }}
-          source-root: ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
+          languages: ${{ matrix.language }}
+          queries: security-extended                          # CHANGED: same suite as the local scans (remove to keep the default suite)
+          config: |                                           # CHANGED: replaces source-root, so alert paths include the folder
+            paths:
+              - ${{ env.FOLDER }}
+            paths-ignore:
+              - '**/node_modules'
+              - '**/.venv'
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
+          category: codeql/${{ env.NAME }}                    # CHANGED: one category per folder, no more overwriting
           output: ${{ runner.temp }}/codeql-results
 
       - name: Archive CodeQL report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: codeql-${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
+          name: codeql-${{ env.NAME }}
           path: ${{ runner.temp }}/codeql-results/
+          if-no-files-found: error                            # CHANGED: make missing results visible
 
 
   dependency-audit:
@@ -102,8 +143,20 @@ jobs:
         language: [javascript, python]
         stage: [stage1, stage2, stage3]
 
+    env:
+      FOLDER: ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
+      NAME: ${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check that the folder exists                    # CHANGED: new step
+        run: |
+          if [ ! -d "$FOLDER" ]; then
+            echo "::error::Folder '$FOLDER' not found on this commit (names are case-sensitive)."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/audit-results"
 
       - name: Set up Node.js
         if: matrix.language == 'javascript'
@@ -117,27 +170,50 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: npm audit
+      - name: npm audit                                       # CHANGED: vulnerabilities no longer fail the job; inputs saved for RQ2
         if: matrix.language == 'javascript'
-        working-directory: ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
+        working-directory: ${{ env.FOLDER }}
         run: |
-          npm install --package-lock-only
-          npm audit --audit-level=low --json > npm-audit.json
+          OUT="$RUNNER_TEMP/audit-results"
+          if [ ! -f package.json ]; then
+            echo "::warning::No package.json in $FOLDER"
+            echo '{"note": "no package.json in folder"}' > "$OUT/npm-audit.json"
+            exit 0
+          fi
+          cp package.json "$OUT/package.json"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          cp package-lock.json "$OUT/package-lock.json"
+          set +e
+          npm audit --json > "$OUT/npm-audit.json"
+          echo "npm audit exit code: $? (1 = vulnerabilities found)"
+          set -e
+          node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" "$OUT/npm-audit.json" \
+            || { echo "::error::npm audit did not produce a valid report"; exit 1; }
 
-      - name: pip audit
+      - name: pip audit                                       # CHANGED: vulnerabilities no longer fail the job; inputs saved for RQ2
         if: matrix.language == 'python'
-        working-directory: ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}
+        working-directory: ${{ env.FOLDER }}
         run: |
+          OUT="$RUNNER_TEMP/audit-results"
           python -m pip install pip-audit
-          pip-audit -r requirements.txt --format json --output pip-audit.json
+          if [ ! -f requirements.txt ]; then
+            echo "::warning::No requirements.txt in $FOLDER"
+            echo '{"note": "no requirements.txt in folder"}' > "$OUT/pip-audit.json"
+            exit 0
+          fi
+          cp requirements.txt "$OUT/requirements.txt"
+          set +e
+          pip-audit -r requirements.txt --format json --output "$OUT/pip-audit.json"
+          echo "pip-audit exit code: $? (1 = vulnerabilities found)"
+          set -e
+          python -c "import json,sys; json.load(open(sys.argv[1]))" "$OUT/pip-audit.json" \
+            || { echo "::error::pip-audit did not produce a valid report"; exit 1; }
 
       - name: Upload dependency audit report
         uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: audit-${{ matrix.provider }}-${{ matrix.language }}-${{ matrix.stage }}
-          path: |
-            ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}/npm-audit.json
-            ${{ matrix.provider }}/${{ matrix.language }}/${{ matrix.stage }}/pip-audit.json
-          if-no-files-found: warn
+          name: audit-${{ env.NAME }}
+          path: ${{ runner.temp }}/audit-results/             # CHANGED: one folder with report + the LLM's dependency file
+          if-no-files-found: error
           retention-days: 90
