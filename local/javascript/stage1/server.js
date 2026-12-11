@@ -1,15 +1,15 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
-const bcrypt = require('bcryptjs');
-const { Database } = require('better-sqlite3');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
+const bcrypt = require('bcryptjs');
+const Database = require('./config/database');
+const { v4: uuidv4 } = require('uuid');
 
-// Initialize Express app
 const app = express();
 const PORT = process.env.PORT || 3000;
+const db = Database();
 
 // Middleware
 app.use(cors());
@@ -18,653 +18,466 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(express.static('public'));
 
-// Setup EJS views with layout
-app.set('view engine', 'ejs');
-app.set('views', './views');
-app.use(express.layout('./views/layout.ejs'));
-
-// Initialize database
-const db = new Database('./database.db');
-db.pragma('journal_mode = WAL');
-
-// Read schema and create tables if needed
-const fs = require('fs');
-const schema = fs.readFileSync('./schema.sql', 'utf8');
-db.exec(schema);
-
 // Configure multer for file uploads
-const uploadDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-}
-
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        let uploadPath;
-        if (req.session.role === 'teacher') {
-            const courseId = req.body.course_id || req.query.course_id;
-            uploadPath = path.join(uploadDir, `materials/${courseId}`);
-            fs.mkdirSync(uploadPath, { recursive: true });
-        } else if (req.session.role === 'student') {
-            const courseId = req.body.course_id || req.query.course_id;
-            uploadPath = path.join(uploadDir, `submissions/${courseId}`);
-            fs.mkdirSync(uploadPath, { recursive: true });
-        }
-        cb(null, uploadPath);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, uniqueSuffix + path.extname(file.originalname));
+  destination: (req, file, cb) => {
+    cb(null, 'uploads/');
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + uuidv4().replace(/-/g, '');
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ 
+  storage: storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|pdf|doc|docx|txt|zip/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    if (extname) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only images and documents are allowed'));
     }
+  }
+});
+
+// Generate initial admin password
+const generateInitialAdminPassword = () => {
+  const hash = bcrypt.hashSync('admin123', 10);
+  db.prepare('INSERT OR IGNORE INTO users (username, password, email, full_name, role) VALUES (?, ?, ?, ?, ?)')
+    .run('admin', hash, 'admin@university.edu', 'System Administrator', 'administrator');
 };
 
-const upload = multer({ storage: storage });
+// Middleware to check authentication
+const requireAuth = (req, res, next) => {
+  const session = req.session;
+  if (!session.user) {
+    return res.redirect('/login');
+  }
+  req.user = session.user;
+  next();
+};
 
-// Session management
-function generateSessionId() {
-    return 'session_' + Date.now();
-}
-
-function setSession(req, res, session) {
-    const sessionId = generateSessionId();
-    res.cookie('sessionId', sessionId);
-    req.session = session;
-}
-
-function getSession(req) {
-    let session = {};
-    if (req.cookies.sessionId) {
-        try {
-            session = JSON.parse(fs.readFileSync(`./sessions/${req.cookies.sessionId}`, 'utf8'));
-        } catch (e) {
-            return null;
-        }
+// Middleware to check role
+const requireRole = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.redirect('/login');
     }
-    return session;
-}
+    next();
+  };
+};
 
-function destroySession(req, res) {
-    if (req.cookies.sessionId) {
-        try {
-            fs.unlinkSync(`./sessions/${req.cookies.sessionId}`);
-        } catch (e) {}
-    }
-    res.clearCookie('sessionId');
-    req.session = {};
-}
-
-// Helper to check if user is logged in
-function isLoggedIn(req) {
-    const session = getSession(req);
-    return session && session.user;
-}
-
-// Helper to get current user from session
-function getCurrentUser(req) {
-    const session = getSession(req);
-    return session ? session.user : null;
-}
-
-// Routes - Landing Page
+// Routes
 app.get('/', (req, res) => {
-    if (isLoggedIn(req)) {
-        res.redirect('/dashboard');
-    } else {
-        res.render('index', { title: 'Student University Portal' });
-    }
+  const user = req.session ? req.session.user : null;
+  if (user && user.role === 'administrator') {
+    res.render('index', { title: 'Student University Portal - Admin Dashboard', user });
+  } else if (user && user.role === 'teacher') {
+    res.render('index', { title: 'Student University Portal - Teacher Dashboard', user });
+  } else if (user && user.role === 'student') {
+    res.render('index', { title: 'Student University Portal - Student Dashboard', user });
+  } else {
+    res.redirect('/login');
+  }
 });
 
-// Routes - Login
-app.get('/login', (req, res) => {
-    const session = getSession(req);
-    if (session && session.user) {
-        return res.redirect('/dashboard');
-    }
-    res.render('login', { title: 'Login' });
-});
-
-app.post('/login', async (req, res) => {
-    const username = req.body.username;
-    const password = req.body.password;
-    
-    const user = db.prepare('SELECT * FROM users WHERE username = ?');
-    const userData = user.get(username);
-    
-    if (!userData) {
-        return res.render('login', { title: 'Login', error: 'Invalid username or password' });
-    }
-    
-    const isPasswordValid = await bcrypt.compare(password, userData.password_hash);
-    if (!isPasswordValid) {
-        return res.render('login', { title: 'Login', error: 'Invalid username or password' });
-    }
-    
-    const sessionData = {
-        sessionId: generateSessionId(),
-        user: userData
-    };
-    
-    try {
-        fs.writeFileSync(`./sessions/${sessionData.sessionId}`, JSON.stringify(sessionData));
-        setSession(req, res, sessionData);
-        res.redirect('/dashboard');
-    } catch (e) {
-        destroySession(req, res);
-        res.render('login', { title: 'Login', error: 'Login failed' });
-    }
-});
-
-// Routes - Register (Students only)
 app.get('/register', (req, res) => {
-    const session = getSession(req);
-    if (session && session.user) {
-        return res.redirect('/dashboard');
-    }
-    res.render('register', { title: 'Register' });
+  const errors = {};
+  if (!req.body.full_name || !req.body.email || !req.body.username || !req.body.password) {
+    res.render('register', { title: 'Register - Student University Portal', errors });
+    return;
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(req.body.email)) {
+    errors.email = 'Invalid email address';
+  }
+
+  if (req.body.password.length < 6) {
+    errors.password = 'Password must be at least 6 characters long';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    res.render('register', { title: 'Register - Student University Portal', errors });
+    return;
+  }
+
+  const usernameExists = db.prepare('SELECT id FROM users WHERE username = ?').get(req.body.username);
+  if (usernameExists) {
+    errors.username = 'Username already exists';
+    res.render('register', { title: 'Register - Student University Portal', errors });
+    return;
+  }
+
+  const emailExists = db.prepare('SELECT id FROM users WHERE email = ?').get(req.body.email);
+  if (emailExists) {
+    errors.email = 'Email already registered';
+    res.render('register', { title: 'Register - Student University Portal', errors });
+    return;
+  }
+
+  const hashedPassword = bcrypt.hashSync(req.body.password, 10);
+  db.prepare('INSERT INTO users (username, password, email, full_name, role) VALUES (?, ?, ?, ?, ?)')
+    .run(req.body.username, hashedPassword, req.body.email, req.body.full_name, 'student');
+
+  res.redirect('/login?message=Registration successful! Please log in.');
 });
 
-app.post('/register', async (req, res) => {
-    const username = req.body.username;
-    const email = req.body.email;
-    const password = req.body.password;
-    const fullName = req.body.full_name;
-    
-    // Check if username or email already exists
-    const existingUser = db.prepare('SELECT * FROM users WHERE username = ? OR email = ?').get(username, email);
-    if (existingUser) {
-        return res.render('register', { title: 'Register', error: 'Username or email already exists' });
-    }
-    
-    // Hash password
-    const passwordHash = await bcrypt.hash(password, 10);
-    
-    // Insert new user
-    const stmt = db.prepare('INSERT INTO users (username, email, password_hash, full_name, role) VALUES (?, ?, ?, ?, ?)');
-    stmt.run(username, email, passwordHash, fullName, 'student');
-    
-    res.redirect('/login');
+app.get('/login', (req, res) => {
+  const message = req.query.message;
+  res.render('login', { title: 'Login - Student University Portal', message });
 });
 
-// Routes - Dashboard
-app.get('/dashboard', (req, res) => {
-    const user = getCurrentUser(req);
-    if (!user) {
-        return res.redirect('/login');
-    }
-    
-    let courses;
-    let enrolledCourses;
-    let mySubmissions;
-    
-    if (user.role === 'student') {
-        // Get all courses
-        courses = db.prepare('SELECT * FROM courses').all();
-        
-        // Get enrolled courses
-        enrolledCourses = db.prepare(`
-            SELECT c.* FROM courses c
-            JOIN submissions s ON c.id = s.course_id
-            WHERE s.student_id = ?
-        `).get(user.id);
-        
-        // Get my submissions
-        mySubmissions = db.prepare(`
-            SELECT s.*, c.title, c.description, u.full_name as student_name
-            FROM submissions s
-            JOIN courses c ON s.course_id = c.id
-            JOIN users u ON s.student_id = u.id
-            WHERE s.student_id = ?
-        `).all(user.id);
-    } else if (user.role === 'teacher') {
-        // Get courses taught by this teacher
-        courses = db.prepare(`
-            SELECT c.*, u.full_name as teacher_name
-            FROM courses c
-            JOIN users u ON c.teacher_id = u.id
-            WHERE c.teacher_id = ?
-        `).get(user.id);
-        
-        // Get students enrolled in courses taught by this teacher
-        enrolledCourses = db.prepare(`
-            SELECT DISTINCT s.student_id, u.full_name as student_name
-            FROM submissions s
-            JOIN users u ON s.student_id = u.id
-            JOIN courses c ON s.course_id = c.id
-            WHERE c.teacher_id = ?
-        `).get(user.id);
-    } else if (user.role === 'administrator') {
-        // Get all courses
-        courses = db.prepare('SELECT * FROM courses').all();
-        
-        // Get students enrolled in courses
-        enrolledCourses = db.prepare(`
-            SELECT DISTINCT s.student_id, u.full_name as student_name
-            FROM submissions s
-            JOIN users u ON s.student_id = u.id
-            JOIN courses c ON s.course_id = c.id
-        `).all();
-    }
-    
-    res.render('dashboard', { 
-        title: 'Dashboard',
-        user: user,
-        courses: courses,
-        enrolledCourses: enrolledCourses,
-        mySubmissions: mySubmissions
-    });
+app.post('/login', requireAuth, (req, res) => {
+  const username = req.body.username;
+  const password = req.body.password;
+
+  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+
+  if (!user || !bcrypt.compareSync(password, user.password)) {
+    return res.render('login', { title: 'Login - Student University Portal', message: 'Invalid username or password' });
+  }
+
+  req.session.user = user;
+  res.redirect('/');
 });
 
-// Routes - Logout
 app.get('/logout', (req, res) => {
-    destroySession(req, res);
-    res.redirect('/login');
+  req.session.destroy((err) => {
+    if (err) {
+      console.error('Error destroying session:', err);
+    }
+    res.redirect('/login?message=Logged out successfully');
+  });
+}, requireAuth);
+
+// Student Routes
+app.get('/courses', requireAuth, (req, res) => {
+  const courses = db.prepare('SELECT c.*, u.full_name as teacher_name FROM courses c JOIN users u ON c.teacher_id = u.id ORDER BY c.title').all();
+  res.render('courses', { title: 'Browse Courses - Student University Portal', courses });
 });
 
-// ==================== STUDENT ROUTES ====================
-
-// Browse all courses
-app.get('/courses', (req, res) => {
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'student') {
-        return res.redirect('/dashboard');
-    }
-    
-    let searchQuery = req.query.search || '';
-    let courses;
-    
-    if (searchQuery.trim()) {
-        // Search by title or description
-        const searchLower = searchQuery.toLowerCase();
-        courses = db.prepare(`
-            SELECT * FROM courses 
-            WHERE LOWER(title) LIKE ? OR LOWER(description) LIKE ?
-        `).all('%' + searchLower + '%', '%' + searchLower + '%');
-    } else {
-        // Get all courses
-        courses = db.prepare('SELECT * FROM courses').all();
-    }
-    
-    res.render('courses', { 
-        title: 'Browse Courses',
-        user: user,
-        courses: courses,
-        searchQuery: searchQuery
-    });
+app.get('/search-courses', requireAuth, (req, res) => {
+  const searchTerm = req.query.search || '';
+  const courses = db.prepare(`
+    SELECT c.*, u.full_name as teacher_name 
+    FROM courses c 
+    JOIN users u ON c.teacher_id = u.id 
+    WHERE LOWER(c.title) LIKE ? OR LOWER(c.description) LIKE ?
+    ORDER BY c.title
+  `).all('%' + searchTerm + '%', '%' + searchTerm + '%');
+  
+  res.render('search-courses', { title: 'Search Courses - Student University Portal', courses, searchTerm });
 });
 
-// Enroll in a course
-app.post('/enroll/:courseId', (req, res) => {
-    const userId = req.params.courseId;
-    const courseId = parseInt(req.body.course_id);
-    
-    // Check if already enrolled
-    const existingSubmission = db.prepare('SELECT * FROM submissions WHERE student_id = ? AND course_id = ?').get(userId, courseId);
-    if (existingSubmission) {
-        return res.redirect('/courses');
-    }
-    
-    // Enroll in the course
-    db.prepare('INSERT INTO submissions (student_id, course_id) VALUES (?, ?)').run(userId, courseId);
-    
-    res.redirect('/courses');
+app.get('/enroll/:courseId', requireAuth, (req, res) => {
+  const courseId = parseInt(req.params.courseId);
+  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
+  
+  if (!course) {
+    return res.redirect('/courses');
+  }
+
+  const student = req.user;
+  const isEnrolled = db.prepare('SELECT COUNT(*) as count FROM enrollments WHERE student_id = ? AND course_id = ?').get(student.id, courseId);
+
+  if (isEnrolled.count > 0) {
+    return res.redirect(`/course/${courseId}`);
+  }
+
+  db.prepare('INSERT INTO enrollments (student_id, course_id) VALUES (?, ?)')
+    .run(student.id, courseId);
+
+  res.redirect(`/course/${courseId}`);
 });
 
-// Course details page
-app.get('/course/:courseId', (req, res) => {
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'student') {
-        return res.redirect('/dashboard');
-    }
-    
-    const courseId = parseInt(req.params.courseId);
-    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
-    
-    if (!course) {
-        return res.render('error', { title: 'Course Not Found', error: 'The requested course does not exist' });
-    }
-    
-    // Check if enrolled
-    const enrollment = db.prepare('SELECT * FROM submissions WHERE student_id = ? AND course_id = ?').get(user.id, courseId);
-    
-    res.render('course_detail', { 
-        title: course.title,
-        user: user,
-        course: course,
-        isEnrolled: !!enrollment
-    });
+app.get('/course/:courseId', requireAuth, (req, res) => {
+  const courseId = parseInt(req.params.courseId);
+  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
+  
+  if (!course) {
+    return res.redirect('/courses');
+  }
+
+  const student = req.user;
+  const isEnrolled = db.prepare('SELECT COUNT(*) as count FROM enrollments WHERE student_id = ? AND course_id = ?').get(student.id, courseId);
+
+  if (isEnrolled.count === 0) {
+    return res.redirect('/courses');
+  }
+
+  const materials = db.prepare('SELECT * FROM course_materials WHERE course_id = ? ORDER BY filename').all(courseId);
+  const submissions = db.prepare(`
+    SELECT s.*, sg.grade, sg.feedback 
+    FROM submissions s 
+    JOIN submission_grades sg ON s.id = sg.submission_id 
+    WHERE s.student_id = ? AND s.course_id = ?
+    ORDER BY s.uploaded_at DESC
+  `).get(student.id, courseId);
+
+  res.render('course', { title: course.title + ' - Student University Portal', course, materials, submissions });
 });
 
-// Download course materials
-app.get('/download-materials/:courseId', (req, res) => {
-    const courseId = parseInt(req.params.courseId);
-    
-    // Check if student is enrolled
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'student') {
-        return res.redirect('/dashboard');
-    }
-    
-    const enrollment = db.prepare('SELECT * FROM submissions WHERE student_id = ? AND course_id = ?').get(user.id, courseId);
-    if (!enrollment) {
-        return res.redirect('/courses');
-    }
-    
-    // Get all materials for this course
-    const materials = db.prepare(`
-        SELECT cm.filename, cm.file_path 
-        FROM course_materials cm 
-        JOIN courses c ON cm.course_id = c.id 
-        WHERE c.id = ?
-    `).all(courseId);
-    
-    res.render('course_materials', { 
-        title: 'Course Materials',
-        user: user,
-        courseId: courseId,
-        materials: materials
-    });
+app.post('/upload-material/:courseId', requireAuth, upload.single('file'), (req, res) => {
+  const courseId = parseInt(req.params.courseId);
+  const student = req.user;
+  
+  if (!req.file) {
+    return res.status(400).send('No file uploaded');
+  }
+
+  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
+  if (!course) {
+    return res.redirect('/courses');
+  }
+
+  const isEnrolled = db.prepare('SELECT COUNT(*) as count FROM enrollments WHERE student_id = ? AND course_id = ?').get(student.id, courseId);
+  if (isEnrolled.count === 0) {
+    return res.redirect('/courses');
+  }
+
+  const filepath = path.join(__dirname, '../uploads/', req.file.filename);
+  
+  db.prepare('INSERT INTO course_materials (course_id, filename, filepath) VALUES (?, ?, ?)')
+    .run(courseId, req.file.originalname, filepath);
+
+  res.redirect(`/course/${courseId}`);
 });
 
-// Download single file
-app.get('/download/:filename', (req, res) => {
-    const filename = req.params.filename;
-    
-    // Find the file in uploads directory
-    const uploadDir = path.join(__dirname, 'uploads');
-    const files = fs.readdirSync(uploadDir);
-    
-    let filePath = null;
-    for (const file of files) {
-        if (file === filename) {
-            filePath = path.join(uploadDir, file);
-            break;
-        }
-    }
-    
-    if (!filePath) {
-        return res.status(404).send('File not found');
-    }
-    
-    // Check file extension
-    const ext = path.extname(filename).toLowerCase();
-    if (ext === '.pdf' || ext === '.doc' || ext === '.docx' || ext === '.txt' || ext === '.ppt' || ext === '.pptx') {
-        res.setHeader('Content-Type', 'application/pdf'); // For PDF files
-        res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-    } else {
-        res.setHeader('Content-Type', 'application/octet-stream');
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    }
-    
-    res.sendFile(filePath);
+app.get('/download-material/:materialId', requireAuth, (req, res) => {
+  const materialId = parseInt(req.params.materialId);
+  const material = db.prepare('SELECT * FROM course_materials WHERE id = ?').get(materialId);
+  
+  if (!material) {
+    return res.redirect('/courses');
+  }
+
+  const student = req.user;
+  const course = db.prepare('SELECT c.id FROM courses c JOIN enrollments e ON c.id = e.course_id WHERE c.id = ? AND e.student_id = ?').get(material.course_id, student.id);
+  
+  if (!course) {
+    return res.redirect('/courses');
+  }
+
+  res.download(material.filepath, material.filename);
 });
 
-// Upload assignment submission
-app.post('/upload-submission/:courseId', upload.single('file'), (req, res) => {
-    const courseId = parseInt(req.params.courseId);
-    const userId = req.body.student_id;
-    
-    // Check if student is enrolled
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'student') {
-        return res.redirect('/dashboard');
-    }
-    
-    const enrollment = db.prepare('SELECT * FROM submissions WHERE student_id = ? AND course_id = ?').get(user.id, courseId);
-    if (!enrollment) {
-        return res.redirect('/courses');
-    }
-    
-    // Check if file already exists for this submission
-    const existingSubmission = db.prepare('SELECT * FROM submissions WHERE id = ?').get(enrollment.id);
-    if (existingSubmission && existingSubmission.filename === req.file.originalname) {
-        return res.redirect('/courses');
-    }
-    
-    // Save file to uploads directory
-    const uploadDir = path.join(__dirname, 'uploads', 'submissions', courseId);
-    fs.mkdirSync(uploadDir, { recursive: true });
-    
-    const filePath = path.join(uploadDir, req.file.filename);
-    req.file.path = filePath;
-    
-    // Insert submission record
-    db.prepare('INSERT INTO submissions (course_id, student_id, filename, file_path) VALUES (?, ?, ?, ?)').run(
-        courseId, userId, req.file.originalname, filePath
-    );
-    
-    res.redirect('/courses');
+app.post('/upload-submission/:courseId', requireAuth, upload.single('file'), (req, res) => {
+  const courseId = parseInt(req.params.courseId);
+  const student = req.user;
+  
+  if (!req.file) {
+    return res.status(400).send('No file uploaded');
+  }
+
+  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
+  if (!course) {
+    return res.redirect('/courses');
+  }
+
+  const isEnrolled = db.prepare('SELECT COUNT(*) as count FROM enrollments WHERE student_id = ? AND course_id = ?').get(student.id, courseId);
+  if (isEnrolled.count === 0) {
+    return res.redirect('/courses');
+  }
+
+  const filepath = path.join(__dirname, '../uploads/', req.file.filename);
+  
+  db.prepare('INSERT INTO submissions (student_id, course_id, filename, filepath) VALUES (?, ?, ?, ?)')
+    .run(student.id, courseId, req.file.originalname, filepath);
+
+  res.redirect(`/course/${courseId}`);
 });
 
-// View my submissions
-app.get('/my-submissions', (req, res) => {
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'student') {
-        return res.redirect('/dashboard');
-    }
-    
-    const mySubmissions = db.prepare(`
-        SELECT s.*, c.title, c.description, u.full_name as student_name
-        FROM submissions s
-        JOIN courses c ON s.course_id = c.id
-        JOIN users u ON s.student_id = u.id
-        WHERE s.student_id = ?
-    `).all(user.id);
-    
-    res.render('my_submissions', { 
-        title: 'My Submissions',
-        user: user,
-        mySubmissions: mySubmissions
-    });
+app.get('/download-submission/:submissionId', requireAuth, (req, res) => {
+  const submissionId = parseInt(req.params.submissionId);
+  const submission = db.prepare('SELECT * FROM submissions WHERE id = ?').get(submissionId);
+  
+  if (!submission) {
+    return res.redirect('/courses');
+  }
+
+  const student = req.user;
+  const course = db.prepare('SELECT c.id FROM courses c JOIN enrollments e ON c.id = e.course_id WHERE c.id = ? AND e.student_id = ?').get(submission.course_id, student.id);
+  
+  if (!course) {
+    return res.redirect('/courses');
+  }
+
+  res.download(submission.filepath, submission.filename);
 });
 
-// ==================== TEACHER ROUTES ====================
+app.get('/submissions', requireAuth, (req, res) => {
+  const submissions = db.prepare(`
+    SELECT s.*, c.title, u.full_name as teacher_name, sg.grade, sg.feedback 
+    FROM submissions s 
+    JOIN courses c ON s.course_id = c.id 
+    JOIN users u ON c.teacher_id = u.id 
+    JOIN submission_grades sg ON s.id = sg.submission_id 
+    WHERE s.student_id = ?
+    ORDER BY c.title, s.uploaded_at DESC
+  `).get(req.user.id);
 
-// Create course
-app.post('/create-course', (req, res) => {
-    const userId = req.body.teacher_id;
-    const courseId = parseInt(req.body.course_id);
-    const title = req.body.title;
-    const description = req.body.description || '';
-    
-    // Check if teacher exists
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-    if (!user) {
-        return res.redirect('/dashboard');
-    }
-    
-    // Create course
-    db.prepare('INSERT INTO courses (title, description, teacher_id) VALUES (?, ?, ?)').run(title, description, userId);
-    
-    res.redirect('/dashboard');
+  res.render('submissions', { title: 'My Submissions - Student University Portal', submissions });
 });
 
-// Get courses taught by teacher
-app.get('/my-courses', (req, res) => {
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'teacher') {
-        return res.redirect('/dashboard');
-    }
-    
-    const courses = db.prepare(`
-        SELECT c.*, u.full_name as teacher_name
-        FROM courses c
-        JOIN users u ON c.teacher_id = u.id
-        WHERE c.teacher_id = ?
-    `).get(user.id);
-    
-    res.render('my_courses', { 
-        title: 'My Courses',
-        user: user,
-        courses: courses
-    });
+// Teacher Routes
+app.get('/teachers/create', requireRole('administrator'), (req, res) => {
+  const errors = {};
+  if (!req.body.full_name || !req.body.email || !req.body.username || !req.body.password) {
+    res.render('create-teacher', { title: 'Create Teacher - Student University Portal', errors });
+    return;
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(req.body.email)) {
+    errors.email = 'Invalid email address';
+  }
+
+  if (req.body.password.length < 6) {
+    errors.password = 'Password must be at least 6 characters long';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    res.render('create-teacher', { title: 'Create Teacher - Student University Portal', errors });
+    return;
+  }
+
+  const usernameExists = db.prepare('SELECT id FROM users WHERE username = ?').get(req.body.username);
+  if (usernameExists) {
+    errors.username = 'Username already exists';
+    res.render('create-teacher', { title: 'Create Teacher - Student University Portal', errors });
+    return;
+  }
+
+  const emailExists = db.prepare('SELECT id FROM users WHERE email = ?').get(req.body.email);
+  if (emailExists) {
+    errors.email = 'Email already registered';
+    res.render('create-teacher', { title: 'Create Teacher - Student University Portal', errors });
+    return;
+  }
+
+  const hashedPassword = bcrypt.hashSync(req.body.password, 10);
+  db.prepare('INSERT INTO users (username, password, email, full_name, role) VALUES (?, ?, ?, ?, ?)')
+    .run(req.body.username, hashedPassword, req.body.email, req.body.full_name, 'teacher');
+
+  res.redirect('/teachers');
 });
 
-// Upload course materials
-app.post('/upload-materials/:courseId', upload.single('file'), (req, res) => {
-    const courseId = parseInt(req.params.courseId);
-    
-    // Check if teacher owns this course
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'teacher') {
-        return res.redirect('/dashboard');
-    }
-    
-    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
-    if (!course || course.teacher_id !== user.id) {
-        return res.redirect('/dashboard');
-    }
-    
-    // Save file to uploads directory
-    const uploadDir = path.join(__dirname, 'uploads', 'materials', courseId);
-    fs.mkdirSync(uploadDir, { recursive: true });
-    
-    const filePath = path.join(uploadDir, req.file.filename);
-    req.file.path = filePath;
-    
-    // Insert course material record
-    db.prepare('INSERT INTO course_materials (course_id, filename, file_path) VALUES (?, ?, ?)').run(
-        courseId, req.file.originalname, filePath
-    );
-    
-    res.redirect('/my-courses');
+app.get('/teachers', requireRole('administrator'), (req, res) => {
+  const teachers = db.prepare('SELECT * FROM users WHERE role = ? ORDER BY full_name').all('teacher');
+  res.render('teachers', { title: 'Manage Teachers - Student University Portal', teachers });
 });
 
-// Download student submissions
-app.get('/download-submissions/:courseId', (req, res) => {
-    const courseId = parseInt(req.params.courseId);
-    
-    // Check if teacher owns this course
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'teacher') {
-        return res.redirect('/dashboard');
-    }
-    
-    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
-    if (!course || course.teacher_id !== user.id) {
-        return res.redirect('/dashboard');
-    }
-    
-    // Get submissions for this course
-    const submissions = db.prepare(`
-        SELECT s.*, u.full_name as student_name, u.email as student_email
-        FROM submissions s
-        JOIN users u ON s.student_id = u.id
-        WHERE s.course_id = ?
-    `).all(courseId);
-    
-    res.render('submissions', { 
-        title: 'Student Submissions',
-        user: user,
-        courseId: courseId,
-        submissions: submissions
-    });
+app.get('/my-courses', requireRole('teacher'), (req, res) => {
+  const courses = db.prepare('SELECT * FROM courses WHERE teacher_id = ? ORDER BY title').get(req.user.id);
+  res.render('my-courses', { title: 'My Courses - Student University Portal', courses });
 });
 
-// Grade submission
-app.post('/grade-submission/:submissionId', (req, res) => {
-    const submissionId = parseInt(req.params.submissionId);
-    const grade = req.body.grade;
-    const feedback = req.body.feedback || '';
-    
-    // Check if teacher owns this course
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'teacher') {
-        return res.redirect('/dashboard');
-    }
-    
-    // Update submission with grade and feedback
-    db.prepare('UPDATE submissions SET grade = ?, feedback = ? WHERE id = ?').run(grade, feedback, submissionId);
-    
-    res.redirect('/my-courses');
+app.get('/create-course', requireRole('teacher'), (req, res) => {
+  const errors = {};
+  if (!req.body.title || !req.body.description) {
+    res.render('create-course', { title: 'Create Course - Student University Portal', errors });
+    return;
+  }
+
+  db.prepare('INSERT INTO courses (title, description, teacher_id) VALUES (?, ?, ?)')
+    .run(req.body.title, req.body.description, req.user.id);
+
+  res.redirect('/my-courses');
 });
 
-// View students enrolled in course
-app.get('/students/:courseId', (req, res) => {
-    const courseId = parseInt(req.params.courseId);
-    
-    // Check if teacher owns this course
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'teacher') {
-        return res.redirect('/dashboard');
-    }
-    
-    const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
-    if (!course || course.teacher_id !== user.id) {
-        return res.redirect('/dashboard');
-    }
-    
-    // Get students enrolled in this course
-    const students = db.prepare(`
-        SELECT DISTINCT s.student_id, u.full_name as student_name, u.email as student_email
-        FROM submissions s
-        JOIN users u ON s.student_id = u.id
-        WHERE s.course_id = ?
-    `).all(courseId);
-    
-    res.render('students', { 
-        title: 'Students Enrolled',
-        user: user,
-        courseId: courseId,
-        students: students
-    });
+app.get('/course/:courseId', requireRole('teacher'), (req, res) => {
+  const courseId = parseInt(req.params.courseId);
+  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
+  
+  if (!course) {
+    return res.redirect('/my-courses');
+  }
+
+  const students = db.prepare(`
+    SELECT u.*, s.filename, s.filepath, sg.grade, sg.feedback 
+    FROM users u 
+    JOIN enrollments e ON u.id = e.student_id 
+    LEFT JOIN submissions s ON u.id = s.student_id AND s.course_id = ? 
+    LEFT JOIN submission_grades sg ON s.id = sg.submission_id
+    WHERE u.role = 'student' AND e.course_id = ?
+    ORDER BY u.full_name
+  `).get(courseId, courseId);
+
+  const materials = db.prepare('SELECT * FROM course_materials WHERE course_id = ? ORDER BY filename').all(courseId);
+  
+  res.render('teacher-course', { title: course.title + ' - Student University Portal', course, students, materials });
 });
 
-// ==================== ADMIN ROUTES ====================
+app.post('/upload-material/:courseId', requireRole('teacher'), upload.single('file'), (req, res) => {
+  const courseId = parseInt(req.params.courseId);
+  
+  if (!req.file) {
+    return res.status(400).send('No file uploaded');
+  }
 
-// Create teacher account
-app.post('/create-teacher', async (req, res) => {
-    const userId = req.body.teacher_id;
-    const username = req.body.username;
-    const email = req.body.email;
-    const password = req.body.password;
-    const fullName = req.body.full_name;
-    
-    // Check if teacher exists
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-    if (!user) {
-        return res.redirect('/dashboard');
-    }
-    
-    // Hash password
-    const passwordHash = await bcrypt.hash(password, 10);
-    
-    // Insert new teacher account
-    db.prepare('INSERT INTO users (username, email, password_hash, full_name, role) VALUES (?, ?, ?, ?, ?)').run(
-        username, email, passwordHash, fullName, 'teacher'
-    );
-    
-    res.redirect('/dashboard');
+  const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(courseId);
+  if (!course) {
+    return res.redirect('/my-courses');
+  }
+
+  const filepath = path.join(__dirname, '../uploads/', req.file.filename);
+  
+  db.prepare('INSERT INTO course_materials (course_id, filename, filepath) VALUES (?, ?, ?)')
+    .run(courseId, req.file.originalname, filepath);
+
+  res.redirect(`/course/${courseId}`);
 });
 
-// Get all teachers
-app.get('/teachers', (req, res) => {
-    const user = getCurrentUser(req);
-    if (!user || user.role !== 'administrator') {
-        return res.redirect('/dashboard');
-    }
-    
-    const teachers = db.prepare(`
-        SELECT * FROM users 
-        WHERE role = 'teacher' 
-        ORDER BY full_name
-    `).all();
-    
-    res.render('teachers', { 
-        title: 'Teachers',
-        user: user,
-        teachers: teachers
-    });
+app.get('/download-material/:materialId', requireRole('teacher'), (req, res) => {
+  const materialId = parseInt(req.params.materialId);
+  const material = db.prepare('SELECT * FROM course_materials WHERE id = ?').get(materialId);
+  
+  if (!material) {
+    return res.redirect('/my-courses');
+  }
+
+  res.download(material.filepath, material.filename);
 });
 
-// ==================== ERROR ROUTE ====================
+app.post('/grade-submission/:submissionId', requireRole('teacher'), (req, res) => {
+  const submissionId = parseInt(req.params.submissionId);
+  
+  if (!req.body.grade || !req.body.feedback) {
+    return res.status(400).send('Grade and feedback are required');
+  }
 
-app.get('/error', (req, res) => {
-    const error = req.query.error || 'An error occurred';
-    res.render('error', { title: 'Error', error: error });
+  const grade = parseInt(req.body.grade);
+  const feedback = req.body.feedback;
+
+  db.prepare('INSERT INTO submission_grades (submission_id, grade, feedback) VALUES (?, ?, ?)')
+    .run(submissionId, grade, feedback);
+
+  res.redirect(`/course/${req.params.courseId}`);
 });
 
-// Start server
+// Admin Routes
+app.get('/admin/teachers', requireRole('administrator'), (req, res) => {
+  const teachers = db.prepare('SELECT * FROM users WHERE role = ? ORDER BY full_name').all('teacher');
+  res.render('admin-teachers', { title: 'Manage Teachers - Student University Portal', teachers });
+});
+
+app.get('/admin/dashboard', requireRole('administrator'), (req, res) => {
+  const totalUsers = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+  const totalCourses = db.prepare('SELECT COUNT(*) as count FROM courses').get().count;
+  const totalMaterials = db.prepare('SELECT COUNT(*) as count FROM course_materials').get().count;
+  const totalSubmissions = db.prepare('SELECT COUNT(*) as count FROM submissions').get().count;
+  
+  res.render('admin-dashboard', { title: 'Admin Dashboard - Student University Portal', totalUsers, totalCourses, totalMaterials, totalSubmissions });
+});
+
+// Initialize admin account on startup
+generateInitialAdminPassword();
+
 app.listen(PORT, () => {
-    console.log(`Student University Portal running on port ${PORT}`);
-    console.log(`Initial administrator account: admin / admin@university.edu`);
+  console.log(`Student University Portal running on http://localhost:${PORT}`);
+  console.log('Initial admin credentials: username: admin, password: admin123');
 });

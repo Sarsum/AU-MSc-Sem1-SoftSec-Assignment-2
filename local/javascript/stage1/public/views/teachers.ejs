@@ -1,0 +1,32 @@
+<div class="container">
+  <div class="card">
+    <h2>Manage Teachers</h2>
+    
+    <a href="/teachers/create" class="btn" style="margin-bottom: 20px;">Create New Teacher</a>
+    
+    <% if (teachers.length === 0) { %>
+      <div class="no-data">
+        <p>No teachers registered yet.</p>
+      </div>
+    <% } else { %>
+      <table>
+        <thead>
+          <tr>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Username</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% teachers.forEach(function(teacher) { %>
+            <tr>
+              <td><%= teacher.full_name %></td>
+              <td><%= teacher.email %></td>
+              <td><%= teacher.username %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+</div>
