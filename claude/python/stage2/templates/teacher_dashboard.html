@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My courses{% endblock %}
+{% block content %}
+<h1>Courses I teach</h1>
+
+<div class="grid-2">
+  <section>
+    {% if courses %}
+      {% for course in courses %}
+        <article class="card course-card">
+          <h2><a href="{{ url_for('course_detail', course_id=course.id) }}">{{ course.title }}</a></h2>
+          <p class="description clamp">{{ course.description }}</p>
+          <p class="muted">
+            {{ course.student_count }} enrolled ·
+            {{ course.material_count }} materials ·
+            {{ course.submission_count }} submissions
+            {% if course.ungraded_count %}· <strong class="warn">{{ course.ungraded_count }} to grade</strong>{% endif %}
+          </p>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="card"><p class="muted">You have not created any courses yet.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Create a course</h2>
+    <form method="post" action="{{ url_for('teacher_dashboard') }}" class="stacked">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Title
+        <input type="text" name="title" value="{{ form.title }}" required maxlength="200">
+      </label>
+      <label>Description
+        <textarea name="description" rows="6" required maxlength="5000">{{ form.description }}</textarea>
+      </label>
+      <button type="submit">Create course</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
