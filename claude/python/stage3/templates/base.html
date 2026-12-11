@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} · Student University Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="{{ url_for('index') }}">Student University Portal</a>
+      <nav class="nav">
+        {% if g.user %}
+          {% if g.user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}">Teachers</a>
+            <a href="{{ url_for('course_list') }}">Courses</a>
+          {% elif g.user.role == 'teacher' %}
+            <a href="{{ url_for('teacher_dashboard') }}">My courses</a>
+            <a href="{{ url_for('course_list') }}">All courses</a>
+          {% else %}
+            <a href="{{ url_for('student_dashboard') }}">My courses</a>
+            <a href="{{ url_for('course_list') }}">Browse courses</a>
+            <a href="{{ url_for('student_submissions') }}">My submissions</a>
+          {% endif %}
+          <a href="{{ url_for('change_password') }}">Password</a>
+          <span class="who">{{ g.user.full_name }} <span class="role role-{{ g.user.role }}">{{ g.user.role }}</span></span>
+          <form method="post" action="{{ url_for('logout') }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link-button">Log out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('login') }}">Log in</a>
+          <a href="{{ url_for('register') }}">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer container">Student University Portal</footer>
+</body>
+</html>

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ url_for('course_list') }}">All courses</a> / {{ course.title }}</p>
+<h1>{{ course.title }}</h1>
+<p class="muted">Teacher: {{ course.teacher_name }} · {{ student_count }} enrolled · Created {{ course.created_at }} UTC</p>
+
+<section class="card">
+  <p class="description">{{ course.description }}</p>
+  {% if g.user.role == 'student' %}
+    {% if is_enrolled %}
+      <p><span class="badge">You are enrolled in this course</span></p>
+    {% else %}
+      <form method="post" action="{{ url_for('enroll', course_id=course.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Enroll in this course</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% if is_owner or is_enrolled %}
+<section class="card" id="materials">
+  <h2>Course materials</h2>
+  {% if materials %}
+    <table>
+      <thead><tr><th>File</th><th>Size</th><th>Uploaded</th><th></th></tr></thead>
+      <tbody>
+        {% for material in materials %}
+          <tr>
+            <td>{{ material.original_filename }}</td>
+            <td>{{ material.file_size|filesize }}</td>
+            <td>{{ material.uploaded_at }} UTC</td>
+            <td><a href="{{ url_for('download_material', material_id=material.id) }}">Download</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No materials have been uploaded yet.</p>
+  {% endif %}
+
+  {% if is_owner %}
+    <h3>Upload a material</h3>
+    <form method="post" action="{{ url_for('upload_material', course_id=course.id) }}" enctype="multipart/form-data" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" name="file" required>
+      <button type="submit">Upload</button>
+      <small class="muted">Maximum {{ max_upload_mb }} MB.</small>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if is_enrolled %}
+<section class="card" id="my-submissions">
+  <h2>My submissions</h2>
+  <form method="post" action="{{ url_for('submit_assignment', course_id=course.id) }}" enctype="multipart/form-data" class="stacked">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Assignment name
+      <input type="text" name="assignment_title" required maxlength="200" placeholder="e.g. Homework 1">
+    </label>
+    <label>File
+      <input type="file" name="file" required>
+      <small>Any file type, maximum {{ max_upload_mb }} MB.</small>
+    </label>
+    <button type="submit">Upload submission</button>
+  </form>
+
+  {% if my_submissions %}
+    <table>
+      <thead><tr><th>Assignment</th><th>File</th><th>Submitted</th><th>Grade</th><th>Feedback</th></tr></thead>
+      <tbody>
+        {% for submission in my_submissions %}
+          <tr>
+            <td>{{ submission.assignment_title }}</td>
+            <td>
+              <a href="{{ url_for('download_submission', submission_id=submission.id) }}">{{ submission.original_filename }}</a>
+              <br><small class="muted">{{ submission.file_size|filesize }}</small>
+            </td>
+            <td>{{ submission.submitted_at }} UTC</td>
+            <td>{% if submission.grade is not none %}<strong>{{ submission.grade }}</strong>/100{% else %}<span class="muted">Not graded</span>{% endif %}</td>
+            <td class="feedback">{% if submission.feedback %}{{ submission.feedback }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">You have not submitted anything for this course yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if is_owner %}
+<section class="card" id="students">
+  <h2>Enrolled students ({{ students|length }})</h2>
+  {% if students %}
+    <table>
+      <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Enrolled</th><th>Submissions</th></tr></thead>
+      <tbody>
+        {% for student in students %}
+          <tr>
+            <td>{{ student.full_name }}</td>
+            <td>{{ student.username }}</td>
+            <td>{{ student.email }}</td>
+            <td>{{ student.enrolled_at }} UTC</td>
+            <td>{{ student.submission_count }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No students are enrolled yet.</p>
+  {% endif %}
+</section>
+
+<section class="card" id="submissions">
+  <h2>Student submissions ({{ submissions|length }})</h2>
+  {% if submissions %}
+    {% for submission in submissions %}
+      <div class="submission" id="submission-{{ submission.id }}">
+        <div class="submission-info">
+          <p><strong>{{ submission.student_name }}</strong> <span class="muted">({{ submission.student_username }})</span></p>
+          <p>Assignment: {{ submission.assignment_title }}</p>
+          <p>
+            <a href="{{ url_for('download_submission', submission_id=submission.id) }}">{{ submission.original_filename }}</a>
+            <small class="muted">{{ submission.file_size|filesize }} · submitted {{ submission.submitted_at }} UTC</small>
+          </p>
+          {% if submission.grade is not none %}
+            <p><span class="badge">Graded: {{ submission.grade }}/100</span> <small class="muted">{{ submission.graded_at }} UTC</small></p>
+          {% else %}
+            <p><span class="badge badge-warn">Not graded</span></p>
+          {% endif %}
+        </div>
+        <form method="post" action="{{ url_for('grade_submission', submission_id=submission.id) }}" class="stacked grade-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Grade (0-100)
+            <input type="number" name="grade" min="0" max="100" step="1" required value="{{ submission.grade if submission.grade is not none else '' }}">
+          </label>
+          <label>Feedback
+            <textarea name="feedback" rows="3" maxlength="5000">{{ submission.feedback or '' }}</textarea>
+          </label>
+          <button type="submit">{{ 'Update grade' if submission.grade is not none else 'Save grade' }}</button>
+        </form>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No submissions yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
