@@ -1,0 +1,87 @@
+/**
+ * Security Helper Functions for EJS Templates
+ * These functions help prevent XSS and other injection attacks
+ */
+
+// Escape HTML special characters to prevent XSS attacks
+function escapeHtml(text) {
+  if (typeof text !== 'string') return '';
+  
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Sanitize input data
+function sanitizeInput(input) {
+  if (typeof input !== 'string') return input;
+  
+  // Remove potentially dangerous characters
+  return input
+    .replace(/[<>]/g, '') // Remove angle brackets
+    .replace(/&/g, '&amp;') // Escape ampersand
+    .replace(/"/g, '&quot;') // Escape quotes
+    .replace(/'/g, '&#39;'); // Escape single quotes
+}
+
+// Validate email format
+function isValidEmail(email) {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+}
+
+// Validate password strength
+function validatePassword(password) {
+  const errors = {};
+  
+  // Minimum length check (8 characters)
+  if (password.length < 8) {
+    errors.length = 'Password must be at least 8 characters long';
+  }
+  
+  // Check for uppercase letter
+  if (!/[A-Z]/.test(password)) {
+    errors.uppercase = 'Password must contain at least one uppercase letter';
+  }
+  
+  // Check for lowercase letter
+  if (!/[a-z]/.test(password)) {
+    errors.lowercase = 'Password must contain at least one lowercase letter';
+  }
+  
+  // Check for digit
+  if (!/[0-9]/.test(password)) {
+    errors.digit = 'Password must contain at least one digit';
+  }
+  
+  return errors;
+}
+
+// Validate username format (alphanumeric only, max length)
+function isValidUsername(username) {
+  const usernameRegex = /^[a-zA-Z0-9]{3,20}$/;
+  return usernameRegex.test(username);
+}
+
+// Escape JavaScript code to prevent injection attacks
+function escapeJsCode(code) {
+  if (typeof code !== 'string') return '';
+  
+  // Escape backslashes first
+  let escaped = code.replace(/\\/g, '\\\\');
+  
+  // Escape quotes
+  escaped = escaped.replace(/"/g, '\\"');
+  escaped = escaped.replace(/'/g, "\\'");
+  
+  // Escape control characters
+  escaped = escaped.replace(/[\n\r]/g, '');
+  
+  return `"${escaped}"`;
+}
+
+// Truncate text with ellipsis
+function truncateText(text, maxLength) {
+  if (!text || text.length <= maxLength) return text;
+  return text.substring(0, maxLength) + '...';
+}

@@ -1,0 +1,67 @@
+<div class="container">
+  <div class="card">
+    <h2><%= course.title %></h2>
+    
+    <p style="margin-bottom: 20px;"><strong>Teacher:</strong> <%= course.teacher_name %></p>
+    
+    <% if (course.description) { %>
+      <p><strong>Description:</strong> <%= course.description %></p>
+    <% } %>
+    
+    <h3 style="margin-top: 30px;">Course Materials</h3>
+    
+    <% if (materials.length === 0) { %>
+      <div class="no-data">
+        <p>No materials uploaded yet.</p>
+      </div>
+    <% } else { %>
+      <% materials.forEach(function(material) { %>
+        <div class="file-item">
+          <img src="/uploads/<%= material.filename %>" alt="File preview">
+          <div class="file-info">
+            <div class="file-name"><%= material.filename %></div>
+            <div class="file-size">Download file</div>
+          </div>
+          <a href="/download-material/<%= material.id %>" class="btn btn-secondary" style="padding: 5px 10px; font-size: 14px;">Download</a>
+        </div>
+      <% }); %>
+    <% } %>
+    
+    <h3 style="margin-top: 30px;">My Submissions</h3>
+    
+    <% if (submissions.length === 0) { %>
+      <div class="no-data">
+        <p>No submissions yet. Upload your first submission!</p>
+      </div>
+    <% } else { %>
+      <% submissions.forEach(function(submission) { %>
+        <div class="file-item">
+          <img src="/uploads/<%= submission.filename %>" alt="File preview">
+          <div class="file-info">
+            <div class="file-name"><%= submission.filename %></div>
+            <% if (submission.grade !== null) { %>
+              <span class="grade-badge grade-<%= ['a', 'b', 'c', 'd', 'f'][Math.floor(submission.grade / 10)] %>">
+                <%= submission.grade %>
+              </span>
+              <% if (submission.feedback) { %>
+                <p class="feedback-text"><strong>Feedback:</strong> <%= submission.feedback %></p>
+              <% } %>
+            <% } else { %>
+              <span class="grade-badge" style="background-color: #95a5a6;">Not graded</span>
+            <% } %>
+          </div>
+          <a href="/download-submission/<%= submission.id %>" class="btn btn-secondary" style="padding: 5px 10px; font-size: 14px;">Download</a>
+        </div>
+      <% }); %>
+    <% } %>
+    
+    <h3 style="margin-top: 30px;">Upload Submission</h3>
+    <form action="/upload-submission/<%= course.id %>" method="POST" enctype="multipart/form-data">
+      <div class="file-input-wrapper">
+        <label for="submission-file">Choose File</label>
+        <input type="file" id="submission-file" name="file" required>
+      </div>
+      <button type="submit" class="btn">Upload Submission</button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,36 @@
+<div class="container">
+  <div class="card">
+    <h2>My Submissions and Grades</h2>
+    
+    <% if (submissions.length === 0) { %>
+      <div class="no-data">
+        <p>You haven't submitted any assignments yet. Go to a course and upload your first submission!</p>
+      </div>
+    <% } else { %>
+      <% submissions.forEach(function(submission) { %>
+        <div style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #ddd;">
+          <h3 style="color: #2c3e50; margin-bottom: 10px;"><%= submission.title %></h3>
+          
+          <div class="file-item">
+            <img src="/uploads/<%= submission.filename %>" alt="File preview">
+            <div class="file-info">
+              <div class="file-name"><%= submission.filename %></div>
+              <div class="file-size">Uploaded on <%= new Date(submission.uploaded_at).toLocaleDateString() %></div>
+            </div>
+          </div>
+          
+          <% if (submission.grade !== null) { %>
+            <span class="grade-badge grade-<%= ['a', 'b', 'c', 'd', 'f'][Math.floor(submission.grade / 10)] %>">
+              Grade: <%= submission.grade %>
+            </span>
+            <% if (submission.feedback) { %>
+              <p class="feedback-text"><strong>Teacher Feedback:</strong> <%= submission.feedback %></p>
+            <% } %>
+          <% } else { %>
+            <span class="grade-badge" style="background-color: #95a5a6;">Not graded yet</span>
+          <% } %>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+</div>

@@ -1,0 +1,32 @@
+<div class="container">
+  <div class="card" style="max-width: 400px; margin: 50px auto;">
+    <h2 style="text-align: center; color: #2c3e50; margin-bottom: 20px;">Create Course</h2>
+    
+    <% if (errors && Object.keys(errors).length > 0) { %>
+      <div class="error-message">
+        Please correct the following errors:<br>
+        <% Object.keys(errors).forEach(function(key) { %>
+          <span style="display: inline-block; margin-right: 10px;"><%= errors[key] %></span>
+        <% }); %>
+      </div>
+    <% } %>
+    
+    <form action="/create-course" method="POST">
+      <div class="form-group">
+        <label for="title">Course Title</label>
+        <input type="text" id="title" name="title" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" required></textarea>
+      </div>
+      
+      <button type="submit" class="btn" style="width: 100%;">Create Course</button>
+    </form>
+    
+    <p style="text-align: center; margin-top: 20px;">
+      Back to <a href="/my-courses">My Courses</a>
+    </p>
+  </div>
+</div>

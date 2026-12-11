@@ -1,0 +1,81 @@
+<div class="container">
+  <div class="card">
+    <h2><%= course.title %></h2>
+    
+    <p style="margin-bottom: 20px;"><strong>Teacher:</strong> <%= course.teacher_name %></p>
+    
+    <% if (course.description) { %>
+      <p><strong>Description:</strong> <%= course.description %></p>
+    <% } %>
+    
+    <h3 style="margin-top: 30px;">Course Materials</h3>
+    
+    <% if (materials.length === 0) { %>
+      <div class="no-data">
+        <p>No materials uploaded yet.</p>
+      </div>
+    <% } else { %>
+      <% materials.forEach(function(material) { %>
+        <div class="file-item">
+          <img src="/uploads/<%= material.filename %>" alt="File preview">
+          <div class="file-info">
+            <div class="file-name"><%= material.filename %></div>
+            <div class="file-size">Download file</div>
+          </div>
+          <a href="/download-material/<%= material.id %>" class="btn btn-secondary" style="padding: 5px 10px; font-size: 14px;">Download</a>
+        </div>
+      <% }); %>
+    <% } %>
+    
+    <h3 style="margin-top: 30px;">Enrolled Students and Submissions</h3>
+    
+    <% if (students.length === 0) { %>
+      <div class="no-data">
+        <p>No students enrolled in this course yet.</p>
+      </div>
+    <% } else { %>
+      <% students.forEach(function(student) { %>
+        <div style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #ddd;">
+          <h4 style="color: #2c3e50; margin-bottom: 10px;"><%= student.full_name %></h4>
+          
+          <% if (student.filename) { %>
+            <div class="file-item">
+              <img src="/uploads/<%= student.filename %>" alt="File preview">
+              <div class="file-info">
+                <div class="file-name"><%= student.filename %></div>
+                <div class="file-size">Uploaded on <%= new Date(student.uploaded_at).toLocaleDateString() %></div>
+              </div>
+            </div>
+            
+            <form action="/grade-submission/<%= student.submissionId %>" method="POST" style="margin-top: 10px;">
+              <div class="form-group">
+                <label for="grade-<%= student.submissionId %>">Grade (0-100)</label>
+                <input type="number" id="grade-<%= student.submissionId %>" name="grade" min="0" max="100" required>
+              </div>
+              
+              <div class="form-group">
+                <label for="feedback-<%= student.submissionId %>">Feedback</label>
+                <textarea id="feedback-<%= student.submissionId %>" name="feedback" required></textarea>
+              </div>
+              
+              <button type="submit" class="btn">Submit Grade and Feedback</button>
+            </form>
+            
+            <% if (student.grade !== null) { %>
+              <p style="margin-top: 10px;"><strong>Previous Grade:</strong> <%= student.grade %></p>
+              <% if (student.feedback) { %>
+                <p class="feedback-text"><strong>Previous Feedback:</strong> <%= student.feedback %></p>
+              <% } %>
+            <% } else { %>
+              <span class="grade-badge" style="background-color: #95a5a6;">Not graded yet</span>
+            <% } %>
+          <% } else { %>
+            <div class="no-data">
+              <p>No submissions from this student yet.</p>
+            </div>
+          <% } %>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+</div>

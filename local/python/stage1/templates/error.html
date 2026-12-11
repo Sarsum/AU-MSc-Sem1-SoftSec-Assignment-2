@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Error - Student University Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card" style="max-width: 500px; margin: 50px auto; text-align: center;">
+        <h1 style="color: #dc3545; font-size: 3rem; margin-bottom: 20px;">{{ error|default('Error') }}</h1>
+        <p style="color: #555; font-size: 1.2rem;">{{ error|default('Something went wrong.') }}</p>
+        
+        <a href="{{ url_for('index') }}" class="btn" style="margin-top: 30px;">Go Home</a>
+    </div>
+</div>
+{% endblock %}
