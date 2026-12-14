@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<h1>My submissions</h1>
+
+<section class="card">
+  <% if (submissions.length === 0) { %>
+    <p class="muted">You have not submitted any assignments yet.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Course</th><th>File</th><th>Submitted</th><th>Grade</th><th>Teacher feedback</th></tr></thead>
+      <tbody>
+        <% submissions.forEach(function (s) { %>
+          <tr>
+            <td><a href="/courses/<%= s.course_id %>"><%= s.course_title %></a></td>
+            <td><a href="/submissions/<%= s.id %>/download"><%= s.original_name %></a> <small>(<%= formatBytes(s.size_bytes) %>)</small></td>
+            <td><%= formatDate(s.submitted_at) %></td>
+            <td><%= s.grade === null ? 'Not graded yet' : s.grade + ' / 100' %></td>
+            <td class="description"><%= s.feedback || '' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,88 @@
+<%- include('partials/header') %>
+<p class="breadcrumb"><a href="/dashboard">My courses</a> › <%= course.title %></p>
+<h1><%= course.title %></h1>
+<p class="muted">Created <%= formatDate(course.created_at) %></p>
+<p class="description"><%= course.description %></p>
+
+<section class="card">
+  <h2>Course materials (<%= materials.length %>)</h2>
+  <form method="post" action="/courses/<%= course.id %>/materials" enctype="multipart/form-data" class="stacked">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>File <small>(maximum <%= formatBytes(maxUploadBytes) %>)</small>
+      <input type="file" name="file" required>
+    </label>
+    <button type="submit">Upload material</button>
+  </form>
+  <% if (materials.length === 0) { %>
+    <p class="muted">No materials uploaded yet.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>File</th><th>Size</th><th>Uploaded</th></tr></thead>
+      <tbody>
+        <% materials.forEach(function (m) { %>
+          <tr>
+            <td><a href="/materials/<%= m.id %>/download"><%= m.original_name %></a></td>
+            <td><%= formatBytes(m.size_bytes) %></td>
+            <td><%= formatDate(m.uploaded_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Enrolled students (<%= students.length %>)</h2>
+  <% if (students.length === 0) { %>
+    <p class="muted">No students are enrolled yet.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Full name</th><th>Username</th><th>Email</th><th>Submissions</th><th>Enrolled</th></tr></thead>
+      <tbody>
+        <% students.forEach(function (st) { %>
+          <tr>
+            <td><%= st.full_name %></td>
+            <td><%= st.username %></td>
+            <td><%= st.email %></td>
+            <td><%= st.submission_count %></td>
+            <td><%= formatDate(st.enrolled_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Submissions (<%= submissions.length %>)</h2>
+  <% if (submissions.length === 0) { %>
+    <p class="muted">No submissions yet.</p>
+  <% } else { %>
+    <% submissions.forEach(function (s) { %>
+      <div class="submission" id="submission-<%= s.id %>">
+        <p>
+          <strong><%= s.student_name %></strong> (<%= s.student_username %>) ·
+          <a href="/submissions/<%= s.id %>/download"><%= s.original_name %></a>
+          <small>(<%= formatBytes(s.size_bytes) %>)</small> ·
+          submitted <%= formatDate(s.submitted_at) %>
+          <% if (s.grade === null) { %>
+            <span class="badge badge-warn">Not graded</span>
+          <% } else { %>
+            <span class="badge badge-ok">Grade <%= s.grade %> / 100</span>
+          <% } %>
+        </p>
+        <form method="post" action="/submissions/<%= s.id %>/grade" class="stacked">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label>Grade (0-100)
+            <input type="number" name="grade" min="0" max="100" step="1" required value="<%= s.grade === null ? '' : s.grade %>">
+          </label>
+          <label>Feedback
+            <textarea name="feedback" rows="3" maxlength="5000" required><%= s.feedback || '' %></textarea>
+          </label>
+          <button type="submit"><%= s.grade === null ? 'Save grade' : 'Update grade' %></button>
+        </form>
+      </div>
+    <% }) %>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

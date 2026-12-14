@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Welcome to the Student University Portal</h1>
+  <p>Browse and enroll in courses, download course materials, submit assignments and see your grades and feedback.</p>
+  <p>
+    <a class="button" href="{{ url_for('login') }}">Log in</a>
+    <a class="button button-secondary" href="{{ url_for('register') }}">Register as a student</a>
+  </p>
+  <p class="muted">Teacher accounts are created by the administrator.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+<h1>Administration</h1>
+
+<section class="card">
+  <h2>Create a teacher account</h2>
+  <%- include('partials/errors') %>
+  <form method="post" action="/admin/teachers" class="stacked">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('partials/account-fields') %>
+    <button type="submit">Create teacher</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Teachers (<%= teachers.length %>)</h2>
+  <% if (teachers.length === 0) { %>
+    <p class="muted">No teacher accounts yet.</p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr><th>Full name</th><th>Username</th><th>Email</th><th>Courses</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        <% teachers.forEach(function (t) { %>
+          <tr>
+            <td><%= t.full_name %></td>
+            <td><%= t.username %></td>
+            <td><%= t.email %></td>
+            <td><%= t.course_count %></td>
+            <td><%= formatDate(t.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

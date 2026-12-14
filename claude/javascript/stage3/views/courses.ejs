@@ -1,0 +1,34 @@
+<%- include('partials/header') %>
+<% if (isSearch) { %>
+  <h1>Search results for "<%= q %>"</h1>
+  <p class="muted"><%= courses.length %> course<%= courses.length === 1 ? '' : 's' %> found. <a href="/courses">Show all courses</a></p>
+<% } else { %>
+  <h1>All courses</h1>
+<% } %>
+
+<form method="get" action="/courses/search" class="search-form">
+  <input type="search" name="q" value="<%= q %>" placeholder="Search by title or description" maxlength="100" required>
+  <button type="submit">Search</button>
+</form>
+
+<% if (courses.length === 0) { %>
+  <p class="muted"><%= isSearch ? 'No courses match your search.' : 'No courses have been created yet.' %></p>
+<% } else { %>
+  <% courses.forEach(function (c) { %>
+    <article class="card course">
+      <h2><a href="/courses/<%= c.id %>"><%= c.title %></a></h2>
+      <p class="muted">Teacher: <%= c.teacher_name %> · <%= c.student_count %> student<%= c.student_count === 1 ? '' : 's' %> enrolled</p>
+      <p class="description"><%= c.description %></p>
+      <% if (c.enrolled) { %>
+        <span class="badge badge-ok">Enrolled</span>
+        <a href="/courses/<%= c.id %>">Open course</a>
+      <% } else { %>
+        <form method="post" action="/courses/<%= c.id %>/enroll" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit">Enroll</button>
+        </form>
+      <% } %>
+    </article>
+  <% }) %>
+<% } %>
+<%- include('partials/footer') %>

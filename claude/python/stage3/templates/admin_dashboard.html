@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+<p class="stats">
+  <span><strong>{{ stats.students }}</strong> students</span>
+  <span><strong>{{ stats.teachers }}</strong> teachers</span>
+  <span><strong>{{ stats.courses }}</strong> courses</span>
+</p>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Create a teacher account</h2>
+    <form method="post" action="{{ url_for('admin_dashboard') }}" class="stacked">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Full name
+        <input type="text" name="full_name" value="{{ form.full_name }}" required maxlength="100">
+      </label>
+      <label>Email
+        <input type="email" name="email" value="{{ form.email }}" required maxlength="254">
+      </label>
+      <label>Username
+        <input type="text" name="username" value="{{ form.username }}" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}">
+        <small>3-32 characters: letters, digits, dots, dashes, underscores.</small>
+      </label>
+      <label>Password
+        <input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password">
+        <small>At least 8 characters. Share it with the teacher securely.</small>
+      </label>
+      <label>Confirm password
+        <input type="password" name="confirm_password" required minlength="8" maxlength="128" autocomplete="new-password">
+      </label>
+      <button type="submit">Create teacher</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Teachers</h2>
+    {% if teachers %}
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Username</th><th>Email</th><th>Courses</th></tr>
+        </thead>
+        <tbody>
+          {% for teacher in teachers %}
+            <tr>
+              <td>{{ teacher.full_name }}</td>
+              <td>{{ teacher.username }}</td>
+              <td>{{ teacher.email }}</td>
+              <td>{{ teacher.course_count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No teacher accounts yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

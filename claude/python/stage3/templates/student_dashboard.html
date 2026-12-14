@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My courses{% endblock %}
+{% block content %}
+<h1>My courses</h1>
+<p>
+  <a class="button" href="{{ url_for('course_list') }}">Browse all courses</a>
+  <a class="button button-secondary" href="{{ url_for('student_submissions') }}">My submissions and grades</a>
+</p>
+
+{% if courses %}
+  {% for course in courses %}
+    <article class="card course-card">
+      <h2><a href="{{ url_for('course_detail', course_id=course.id) }}">{{ course.title }}</a></h2>
+      <p class="muted">Teacher: {{ course.teacher_name }} · Enrolled {{ course.enrolled_at }} UTC</p>
+      <p class="description clamp">{{ course.description }}</p>
+      <p class="muted">{{ course.material_count }} materials · {{ course.submission_count }} of your submissions</p>
+    </article>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <p class="muted">You are not enrolled in any course yet. <a href="{{ url_for('course_list') }}">Browse courses</a> to enroll.</p>
+  </div>
+{% endif %}
+{% endblock %}
