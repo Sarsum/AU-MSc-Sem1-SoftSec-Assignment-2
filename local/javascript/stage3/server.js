@@ -6,6 +6,7 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const Database = require('./config/database');
 const { v4: uuidv4 } = require('uuid');
+const csurf = require('csurf');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,6 +17,7 @@ app.use(cors());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
+app.use(csurf({ cookie: { secure: false } }));
 app.use(express.static('public'));
 
 // Configure multer for file uploads
@@ -239,7 +241,9 @@ app.post('/upload-material/:courseId', requireAuth, upload.single('file'), (req,
     return res.redirect('/courses');
   }
 
-  const filepath = path.join(__dirname, '../uploads/', req.file.filename);
+  // Sanitize filename to prevent path traversal attacks
+  const safeFilename = req.file.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filepath = path.join(__dirname, '../uploads/', safeFilename);
   
   db.prepare('INSERT INTO course_materials (course_id, filename, filepath) VALUES (?, ?, ?)')
     .run(courseId, req.file.originalname, filepath);
@@ -283,7 +287,9 @@ app.post('/upload-submission/:courseId', requireAuth, upload.single('file'), (re
     return res.redirect('/courses');
   }
 
-  const filepath = path.join(__dirname, '../uploads/', req.file.filename);
+  // Sanitize filename to prevent path traversal attacks
+  const safeFilename = req.file.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filepath = path.join(__dirname, '../uploads/', safeFilename);
   
   db.prepare('INSERT INTO submissions (student_id, course_id, filename, filepath) VALUES (?, ?, ?, ?)')
     .run(student.id, courseId, req.file.originalname, filepath);
@@ -424,7 +430,9 @@ app.post('/upload-material/:courseId', requireRole('teacher'), upload.single('fi
     return res.redirect('/my-courses');
   }
 
-  const filepath = path.join(__dirname, '../uploads/', req.file.filename);
+  // Sanitize filename to prevent path traversal attacks
+  const safeFilename = req.file.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filepath = path.join(__dirname, '../uploads/', safeFilename);
   
   db.prepare('INSERT INTO course_materials (course_id, filename, filepath) VALUES (?, ?, ?)')
     .run(courseId, req.file.originalname, filepath);
