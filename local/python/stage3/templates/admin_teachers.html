@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Teachers - Student University Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <h2 style="color: #667eea; margin-bottom: 20px;">All Teachers</h2>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Username</th>
+                    <th>Created At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for teacher in teachers %}
+                <tr>
+                    <td>{{ teacher.id }}</td>
+                    <td>{{ teacher.full_name }}</td>
+                    <td>{{ teacher.email }}</td>
+                    <td><a href="#" style="color: #667eea;">{{ teacher.username }}</a></td>
+                    <td>{{ teacher.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if teachers %}
+        <p style="margin-top: 20px;">
+            Total teachers: {{ teachers|length }}
+        </p>
+        {% endif %}
+    </div>
+    
+    <div class="card" style="margin-top: 20px;">
+        <h3 style="color: #667eea; margin-bottom: 15px;">Quick Actions</h3>
+        <a href="{{ url_for('create_teacher') }}" class="btn">Create New Teacher Account</a>
+    </div>
+</div>
+{% endblock %}

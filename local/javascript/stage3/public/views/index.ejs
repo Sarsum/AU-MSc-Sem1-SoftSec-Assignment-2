@@ -1,0 +1,87 @@
+<% if (message) { %>
+  <div class="alert alert-success">
+    <%= message %>
+  </div>
+<% } %>
+
+<div class="container">
+  <div class="card">
+    <h2>Welcome to Student University Portal</h2>
+    
+    <% if (!user) { %>
+      <p>Hello! 👋 If you're a new student, you can register yourself below.</p>
+      <form action="/register" method="POST" style="margin-top: 20px;">
+        <div class="form-group">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" name="full_name" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required minlength="6">
+        </div>
+        
+        <button type="submit" class="btn">Register Now</button>
+      </form>
+      
+      <p style="margin-top: 20px;">Already have an account? <a href="/login">Login here</a></p>
+    <% } else { %>
+      <h3>Hello, <%= user.full_name %>! 👋</h3>
+      <p>You are logged in as a <%= user.role %>.</p>
+      
+      <% if (user.role === 'administrator') { %>
+        <div class="alert alert-success">
+          <strong>Initial Admin Account:</strong> 
+          Username: <code>admin</code>, Password: <code>admin123</code>
+        </div>
+        <p>To log in as administrator, use the credentials above.</p>
+      <% } %>
+      
+      <div style="margin-top: 20px;">
+        <h4>Quick Links</h4>
+        <% if (user.role === 'student') { %>
+          <a href="/courses" class="btn">Browse Courses</a>
+          <a href="/search-courses" class="btn btn-secondary">Search Courses</a>
+          <a href="/submissions" class="btn">View Submissions</a>
+        <% } else if (user.role === 'teacher') { %>
+          <a href="/my-courses" class="btn">My Courses</a>
+        <% } else if (user.role === 'administrator') { %>
+          <a href="/admin/dashboard" class="btn">Admin Dashboard</a>
+          <a href="/admin/teachers" class="btn">Manage Teachers</a>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <h2>Portal Features</h2>
+    <ul style="list-style: disc; padding-left: 20px;">
+      <li><strong>Course Management:</strong> Browse, search, and enroll in courses</li>
+      <li><strong>File Management:</strong> Upload and download course materials and submissions</li>
+      <li><strong>Grading System:</strong> Teachers can grade submissions with feedback</li>
+      <li><strong>Role-Based Access:</strong> Administrator, Student, and Teacher roles</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>How to Get Started</h2>
+    <ol style="padding-left: 20px; line-height: 2;">
+      <li><strong>Register:</strong> Create your student account with full name, email, username, and password</li>
+      <li><strong>Login:</strong> Use your credentials to access the portal</li>
+      <li><strong>Browse Courses:</strong> View all available courses and search by keyword</li>
+      <li><strong>Enroll:</strong> Sign up for courses you want to take</li>
+      <li><strong>Upload Submissions:</strong> Submit your assignments for grading</li>
+      <li><strong>View Grades:</strong> Check your submission grades and teacher feedback</li>
+    </ol>
+  </div>
+</div>

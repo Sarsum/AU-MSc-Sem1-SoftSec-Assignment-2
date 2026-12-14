@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Student University Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card" style="text-align: center; padding: 40px;">
+        <h1 style="margin-bottom: 20px; color: #667eea;">Welcome to Student University Portal</h1>
+        <p style="font-size: 1.2rem; margin-bottom: 30px; color: #666;">
+            Your gateway to learning, teaching, and academic excellence.
+        </p>
+        
+        {% if user %}
+        <div style="margin-bottom: 30px;">
+            <h3 style="color: #333;">Hello, {{ user.username }}!</h3>
+            <p style="color: #666; margin-top: 10px;">You are logged in as a {{ user.role }}</p>
+        </div>
+        
+        {% if user.role == 'student' %}
+        <a href="{{ url_for('dashboard', username=user.username) }}" class="btn">Go to Dashboard</a>
+        {% elif user.role == 'teacher' %}
+        <a href="{{ url_for('teacher_courses') }}" class="btn">View My Courses</a>
+        {% elif user.role == 'administrator' %}
+        <a href="{{ url_for('create_teacher') }}" class="btn">Create Teacher Account</a>
+        {% endif %}
+        {% else %}
+        <div style="margin-bottom: 30px;">
+            <h3 style="color: #333;">Choose your path</h3>
+        </div>
+        
+        <div class="grid-2" style="justify-content: center;">
+            <a href="{{ url_for('register') }}" class="btn">Student Registration</a>
+            {% if user.role == 'administrator' %}
+            <a href="{{ url_for('create_teacher') }}" class="btn">Create Teacher Account</a>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <div style="margin-top: 40px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+            <h4 style="color: #667eea; margin-bottom: 15px;">Quick Links</h4>
+            <div class="grid-3">
+                <a href="{{ url_for('courses') }}" style="color: #667eea; text-decoration: none;">Browse All Courses</a>
+                {% if user.role == 'student' %}
+                <a href="{{ url_for('submissions') }}" style="color: #667eea; text-decoration: none;">My Submissions</a>
+                {% endif %}
+                {% if user.role == 'teacher' %}
+                <a href="{{ url_for('teacher_courses') }}" style="color: #667eea; text-decoration: none;">My Courses</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

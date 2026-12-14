@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Search Courses - Student University Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <h2 style="color: #667eea; margin-bottom: 20px;">Search Courses</h2>
+        
+        <form method="GET" action="{{ url_for('courses/search') }}" style="margin-bottom: 30px;">
+            <div class="form-group">
+                <label for="search_term">Search by keyword</label>
+                <input type="text" id="search_term" name="q" placeholder="Enter course title or description..." value="{{ search_term }}">
+            </div>
+            <button type="submit" class="btn">Search</button>
+        </form>
+        
+        {% if courses %}
+        <div class="grid-3">
+            {% for course in courses %}
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 style="color: #667eea; margin-bottom: 10px;">{{ course.title }}</h3>
+                <p style="color: #555; line-height: 1.8;">{{ course.description }}</p>
+                <div style="margin-top: 15px;">
+                    <a href="{{ url_for('course_detail', course_id=course.id) }}" class="btn">View Details</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <p style="margin-top: 20px; color: #666;">
+            Found {{ courses|length }} course(s) matching "<strong>{{ search_term }}</strong>"
+        </p>
+        {% else %}
+        <p style="text-align: center; color: #666;">
+            No courses found matching your search. Try different keywords.
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

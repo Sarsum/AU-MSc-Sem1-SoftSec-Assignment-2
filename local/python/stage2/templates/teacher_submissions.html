@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Student Submissions - {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="{{ url_for('teacher_courses') }}" class="btn btn-secondary" style="margin-bottom: 20px;">&larr; Back to My Courses</a>
+    
+    <div class="card">
+        <h1 style="color: #667eea; margin-bottom: 20px;">Student Submissions</h1>
+        
+        {% if enrollments and submissions %}
+        <div class="grid-3">
+            {% for enrollment in enrollments %}
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 style="color: #667eea; margin-bottom: 10px;">Student: {{ enrollment.user.full_name }}</h3>
+                
+                <table style="margin-top: 15px;">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Submitted On</th>
+                            <th>Grade</th>
+                            <th>Feedback</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for submission in submissions %}
+                        {% if submission.enrollment_id == enrollment.id %}
+                        <tr>
+                            <td>{{ submission.filename }}</td>
+                            <td>{{ submission.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{% if submission.grade %}<strong>{{ submission.grade }}/100</strong>{% else %}-{% endif %}</td>
+                            <td>{% if submission.feedback %}{{ submission.feedback[:50] }}...{% else %}-{% endif %}</td>
+                            <td>
+                                {% if not submission.grade %}
+                                <form method="POST" action="{{ url_for('grade_submission', course_id=course.id, submission_id=submission.id) }}" style="display: inline;">
+                                    <input type="hidden" name="grade" value="{{ submission.grade or '' }}">
+                                    <input type="hidden" name="feedback" value="{{ submission.feedback or '' }}">
+                                    <button type="submit" class="btn btn-secondary">Grade</button>
+                                </form>
+                                {% else %}
+                                <a href="{{ url_for('teacher_download_submission', course_id=course.id, submission_id=submission.id) }}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.85rem;">Download</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% else %}
+        <p style="text-align: center; color: #666;">
+            {% if enrollments and not submissions %}
+            Students have not submitted any assignments yet.
+            {% elif not enrollments %}
+            No students enrolled in this course yet.
+            {% else %}
+            No submissions found.
+            {% endif %}
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

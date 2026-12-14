@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}My Submissions - Student University Portal{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <h2 style="color: #667eea; margin-bottom: 20px;">My Submissions</h2>
+        
+        {% if enrollments and submissions %}
+        <div class="grid-3">
+            {% for enrollment in enrollments %}
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 style="color: #667eea; margin-bottom: 10px;">{{ enrollment.course.title }}</h3>
+                
+                <table style="margin-top: 15px;">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Submitted On</th>
+                            <th>Grade</th>
+                            <th>Feedback</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for submission in submissions %}
+                        {% if submission.enrollment_id == enrollment.id %}
+                        <tr>
+                            <td>{{ submission.filename }}</td>
+                            <td>{{ submission.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{% if submission.grade %}<strong>{{ submission.grade }}/100</strong>{% else %}-{% endif %}</td>
+                            <td>{% if submission.feedback %}{{ submission.feedback[:50] }}...{% else %}-{% endif %}</td>
+                            <td>
+                                <a href="{{ url_for('download_submission', submission_id=submission.id) }}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.85rem;">Download</a>
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% else %}
+        <p style="text-align: center; color: #666;">
+            {% if enrollments and not submissions %}
+            You have no submissions yet. Start submitting your assignments!
+            {% elif not enrollments %}
+            You are not enrolled in any courses yet. Enroll in courses to start submitting.
+            {% else %}
+            No submissions found.
+            {% endif %}
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

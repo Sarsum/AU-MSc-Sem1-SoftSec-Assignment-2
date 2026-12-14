@@ -1,0 +1,29 @@
+<div class="container">
+  <div class="card">
+    <h2>Browse All Courses</h2>
+    
+    <form action="/search-courses" method="GET" style="margin-bottom: 20px;">
+      <input type="text" name="search" placeholder="Search courses by title or description..." class="search-box" required>
+      <button type="submit" class="btn">Search</button>
+    </form>
+    
+    <% if (courses.length === 0) { %>
+      <div class="no-data">
+        <p>No courses found. Be the first to create a course!</p>
+      </div>
+    <% } else { %>
+      <% courses.forEach(function(course) { %>
+        <div class="course-card">
+          <div class="course-info">
+            <h3><%= course.title %></h3>
+            <p class="course-description"><%= course.description || 'No description available' %></p>
+            <p style="margin-top: 10px; color: #7f8c8d;">
+              Teacher: <%= course.teacher_name %>
+            </p>
+          </div>
+          <a href="/enroll/<%= course.id %>" class="btn">Enroll Now</a>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+</div>

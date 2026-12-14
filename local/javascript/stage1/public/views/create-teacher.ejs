@@ -1,0 +1,42 @@
+<div class="container">
+  <div class="card" style="max-width: 400px; margin: 50px auto;">
+    <h2 style="text-align: center; color: #2c3e50; margin-bottom: 20px;">Create Teacher Account</h2>
+    
+    <% if (errors && Object.keys(errors).length > 0) { %>
+      <div class="error-message">
+        Please correct the following errors:<br>
+        <% Object.keys(errors).forEach(function(key) { %>
+          <span style="display: inline-block; margin-right: 10px;"><%= errors[key] %></span>
+        <% }); %>
+      </div>
+    <% } %>
+    
+    <form action="/teachers/create" method="POST">
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required minlength="6">
+      </div>
+      
+      <button type="submit" class="btn" style="width: 100%;">Create Teacher Account</button>
+    </form>
+    
+    <p style="text-align: center; margin-top: 20px;">
+      Back to <a href="/admin/teachers">Teachers Management</a>
+    </p>
+  </div>
+</div>

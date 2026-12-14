@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Course Materials - {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <a href="{{ url_for('course_detail', course_id=course.id) }}" class="btn btn-secondary" style="margin-bottom: 20px;">&larr; Back to Course</a>
+    
+    <div class="card">
+        <h1 style="color: #667eea; margin-bottom: 20px;">Course Materials</h1>
+        
+        {% if materials %}
+        <div class="grid-3">
+            {% for material in materials %}
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 style="color: #667eea; margin-bottom: 10px;">{{ material.original_filename }}</h3>
+                <p style="color: #999; font-size: 0.9rem; margin-bottom: 15px;">Uploaded on {{ material.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                
+                {% if user and (user.role == 'teacher' or user.id == course.teachers[0].id) %}
+                <a href="{{ url_for('course_materials', course_id=course.id) }}" class="btn btn-secondary">Download</a>
+                {% else %}
+                <a href="{{ url_for('course_materials', course_id=course.id) }}" class="btn">Download</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% else %}
+        <p style="text-align: center; color: #666;">No materials available for this course yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

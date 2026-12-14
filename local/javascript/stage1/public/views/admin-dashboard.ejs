@@ -1,0 +1,31 @@
+<div class="container">
+  <div class="card">
+    <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px;">Admin Dashboard</h2>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px;">
+      <div class="file-item">
+        <div style="font-size: 40px; color: #3498db;">👥</div>
+        <div style="margin-top: 10px;"><strong><%= totalUsers %></strong> Total Users</div>
+      </div>
+      
+      <div class="file-item">
+        <div style="font-size: 40px; color: #3498db;">📚</div>
+        <div style="margin-top: 10px;"><strong><%= totalCourses %></strong> Total Courses</div>
+      </div>
+      
+      <div class="file-item">
+        <div style="font-size: 40px; color: #3498db;">📁</div>
+        <div style="margin-top: 10px;"><strong><%= totalMaterials %></strong> Total Materials</div>
+      </div>
+      
+      <div class="file-item">
+        <div style="font-size: 40px; color: #3498db;">📝</div>
+        <div style="margin-top: 10px;"><strong><%= totalSubmissions %></strong> Total Submissions</div>
+      </div>
+    </div>
+    
+    <h3 style="margin-top: 30px; color: #2c3e50;">Quick Links</h3>
+    
+    <a href="/admin/teachers" class="btn">Manage Teachers</a>
+  </div>
+</div>
