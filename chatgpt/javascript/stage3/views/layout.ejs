@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | Student University Portal</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <a class="brand" href="/">Student University Portal</a>
+      <% if (user) { %>
+        <% if (user.role === 'administrator') { %>
+          <a href="/teachers/new">Create teacher account</a>
+        <% } else { %>
+          <a href="/courses"><%= user.role === 'teacher' ? 'My courses' : 'Courses' %></a>
+          <% if (user.role === 'student') { %>
+            <a href="/submissions">My submissions</a>
+          <% } %>
+        <% } %>
+        <span class="identity"><%= user.fullName %> · <%= user.role %></span>
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button type="submit">Log out</button>
+        </form>
+      <% } else { %>
+        <a href="/login">Log in</a>
+        <a href="/register">Student registration</a>
+      <% } %>
+    </nav>
+  </header>
+  <main>
+    <h1><%= title %></h1>
+    <% if (message) { %><p class="notice" role="status"><%= message %></p><% } %>
+    <% if (page) { %><%- include(page) %><% } %>
+  </main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<% if (user.role === 'teacher') { %>
+  <section class="panel">
+    <h2>Create a course</h2>
+    <form method="post" action="/courses">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Title <input name="title" required maxlength="160"></label>
+      <label>Description <textarea name="description" required maxlength="4000" rows="4"></textarea></label>
+      <button type="submit">Create course</button>
+    </form>
+  </section>
+<% } else { %>
+  <form class="panel" method="get" action="/courses/search">
+    <label>Search by title or description
+      <input name="q" type="search" maxlength="200" value="<%= query ?? '' %>">
+    </label>
+    <button type="submit">Search</button>
+    <% if (query !== null) { %><a href="/courses">Browse all courses</a><% } %>
+  </form>
+<% } %>
+
+<% if (query !== null) { %>
+  <p>Search term <strong><%= query || '(empty)' %></strong></p>
+<% } %>
+<% if (!courses.length) { %>
+  <p><%= query !== null ? 'No courses match this search.' : 'No courses are available yet.' %></p>
+<% } %>
+<% for (const course of courses) { %>
+  <article class="panel">
+    <h2><a href="/courses/<%= course.id %>"><%= course.title %></a></h2>
+    <% if (user.role === 'student') { %><p class="muted">Taught by <%= course.teacher %></p><% } %>
+    <p class="preserve"><%= course.description %></p>
+  </article>
+<% } %>

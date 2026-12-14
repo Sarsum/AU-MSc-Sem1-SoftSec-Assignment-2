@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if mode != 'login' %}
+      <label>Full name
+        <input name="full_name" maxlength="120" required value="{{ request.form.get('full_name', '') }}">
+      </label>
+      <label>Email
+        <input name="email" type="email" maxlength="254" required value="{{ request.form.get('email', '') }}">
+      </label>
+    {% endif %}
+    <label>Username
+      <input name="username" maxlength="40" autocomplete="username" required
+             value="{{ request.form.get('username', '') }}"
+             {% if mode != 'login' %}pattern="[A-Za-z0-9_.\-]{1,40}"{% endif %}>
+    </label>
+    <label>Password
+      <input name="password" type="password" maxlength="128" required
+             {% if mode == 'login' %}autocomplete="current-password"
+             {% else %}minlength="8" autocomplete="new-password"{% endif %}>
+    </label>
+    {% if mode != 'login' %}
+      <p>Use 8 to 128 characters for the password. Usernames may contain letters, numbers, dots, underscores, and hyphens.</p>
+    {% endif %}
+    <button type="submit">
+      {{ {'login': 'Log in', 'register': 'Register', 'teacher': 'Create teacher'}[mode] }}
+    </button>
+  </form>
+{% endblock %}

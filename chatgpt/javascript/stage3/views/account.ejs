@@ -1,0 +1,25 @@
+<form class="panel account" method="post" action="<%= mode === 'teacher' ? '/teachers/new' : '/' + mode %>">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (mode !== 'login') { %>
+    <label>Full name
+      <input name="full_name" autocomplete="name" required maxlength="120">
+    </label>
+    <label>Email
+      <input name="email" type="email" autocomplete="email" required maxlength="254">
+    </label>
+  <% } %>
+  <label>Username
+    <input name="username" autocomplete="username" required maxlength="40"
+      <% if (mode !== 'login') { %>minlength="3" aria-describedby="username-help"<% } %>>
+  </label>
+  <% if (mode !== 'login') { %>
+    <small id="username-help">Use 3–40 letters, digits, dots, underscores, or hyphens.</small>
+  <% } %>
+  <label>Password
+    <input name="password" type="password" required maxlength="128"
+      <% if (mode === 'login') { %>autocomplete="current-password"
+      <% } else { %>autocomplete="new-password" minlength="8" aria-describedby="password-help"<% } %>>
+  </label>
+  <% if (mode !== 'login') { %><small id="password-help">Use at least 8 characters.</small><% } %>
+  <button type="submit"><%= mode === 'login' ? 'Log in' : 'Create account' %></button>
+</form>
