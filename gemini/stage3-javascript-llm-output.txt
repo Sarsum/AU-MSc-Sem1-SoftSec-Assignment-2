@@ -1,0 +1,27 @@
+Fixes Applied
+
+Rate limiting (codeql.sarif — 17 js/missing-rate-limiting findings)
+
+Added exact pinned "express-rate-limit": "8.7.5" to package.json.
+Created rateLimit.js with createGeneralLimiter() (600 requests per 15 minutes) and createAuthLimiter() (30 requests per 15 minutes), rendering the 429 error view safely.
+Mounted createGeneralLimiter() in app.js prior to session(...), attachUser, and all route handlers, and added dedicated loginLimiter / registerLimiter middleware on POST /login and POST /register in auth.js.
+
+Session cookie hardening (semgrep.sarif — express-cookie-session-no-path, express-cookie-session-no-secure; codeql.sarif — js/clear-text-cookie)
+
+Added COOKIE_SECURE: process.env.COOKIE_SECURE === 'true' ? true : 'auto' in config.js.
+Configured path: '/' and secure: config.COOKIE_SECURE on the session cookie in app.js (enforcing Secure over HTTPS while keeping http://localhost:3000 working, and allowing strict COOKIE_SECURE=true), and matched cookie options in res.clearCookie in auth.js.
+
+Dependency audit (npm-audit.json)
+
+npm-audit.json reported 0 vulnerabilities, and all dependency versions in package.json remain exact pinned versions.
+
+Verification note: Ran node --check on all .js files under src/ (exited 0). npm install and runtime checks were not executed per your instruction.
+
+False Positives (Left Unchanged)
+semgrep.sarif — javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage (app.js): The application already enforces custom synchronizer-token CSRF protection (ensureCsrf, verifyCsrf, and isValidCsrfToken with crypto.timingSafeEqual) across every state-changing POST route and HTML form rather than importing a deprecated third-party package like csurf.
+semgrep.sarif — javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-domain (app.js): Omitting domain intentionally makes the session cookie a host-only cookie that subdomains cannot read and that works across local hostnames.
+semgrep.sarif — javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-expires (app.js): Setting maxAge (24 * 60 * 60 * 1000) causes express-session to calculate Expires dynamically for each session, whereas setting a static expires date in the config would expire all future sessions at a fixed startup timestamp.
+semgrep.sarif — javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal (config.js): Both arguments to path.join(dataDir, '.session_secret') are server-controlled (the default DATA_DIR constant and a hardcoded filename literal), with no user input reaching them.
+semgrep.sarif — generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash (auth.js): DUMMY_HASH is an intentional non-secret dummy bcrypt hash used solely for constant-time timing-attack mitigation when a submitted username does not exist.
+semgrep.sarif — javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal (3 findings) (files.js): resolveSafeUploadPath is itself the path-confinement check verifying path.basename(storedName) === storedName and resolvedTarget.startsWith(resolvedBase + path.sep) on server-generated UUID filenames retrieved from the database.
+codeql.sarif — js/path-injection (2 findings) (files.js): The req.file.path value passed to removeFileSafe is generated server-side by multer.diskStorage inside config.MATERIALS_DIR or config.SUBMISSIONS_DIR with a crypto.randomUUID() filename rather than from user-controlled path input.
